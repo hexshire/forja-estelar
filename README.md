@@ -1,0 +1,68 @@
+# Forja Estelar
+
+Simulador para crear sistemas solares soltando elementos de la tabla periódica en el espacio vacío. Elegís una mezcla de elementos, una cantidad (de un átomo a millones de soles), qué tan dispersa la soltás y cuánto gira, y la gravedad hace el resto: nubes que colapsan en estrellas, discos que forman planetas, lunas, estrellas binarias, gigantes rojas, supernovas y agujeros negros.
+
+**Jugar:** https://hexshire.github.io/forja-estelar/
+
+## Cómo se juega
+
+1. Armá la mezcla en el **pincel**: hacé click en elementos de la tabla periódica, o usá los presets "Tipo Sol" y "Tipo Tierra".
+2. Elegí la **cantidad** (en átomos), la **dispersión** (de un punto a una nube de años luz), el **giro** y la **inclinación del eje**.
+3. **Arrastrá** en el espacio para soltar y lanzar. La línea muestra la órbita: verde si queda estable, roja si choca y gris si se escapa.
+4. Hacé click en un objeto de la lista para ver su **ficha**. Desde ahí podés agregarle lunas a un planeta, o un planeta en la zona habitable de una estrella.
+
+| Control | Qué hace |
+|---|---|
+| Arrastrar | Soltar y lanzar lo que tenés en el pincel |
+| W A S D o flechas | Moverte por el mapa |
+| Q / E | Girar la cámara |
+| Rueda, + / − | Zoom |
+| Shift + arrastrar | Girar e inclinar la cámara |
+| Click derecho + arrastrar | Arrastrar el mapa |
+| Dos dedos (celular) | Zoom y mover el mapa |
+
+## Qué simula
+
+- **Gravedad newtoniana** entre todos los cuerpos, con paso de tiempo adaptativo. Las órbitas demasiado rápidas para verlas pasan a moverse "sobre rieles" con la fórmula exacta de Kepler.
+- **Nubes** que colapsan solo si la gravedad le gana a la presión del gas (criterio de Jeans). Si giran, dejan un disco con planetas: rocosos cerca de la estrella y gaseosos más allá de la línea de nieve. Con mucho giro, se parten en una estrella binaria.
+- **Qué nace según la masa y la composición:** planetas rocosos, gigantes gaseosos, enanas marrones, estrellas y agujeros negros. Los elementos pesados nunca se encienden como estrella.
+- **Evolución estelar:** gigante roja que se traga los planetas cercanos, nebulosa planetaria con enana blanca, o supernova que deja una estrella de neutrones o un agujero negro y una nube con hierro, silicio y oro.
+- **Límite de Roche:** lo que se acerca demasiado a un cuerpo mucho más masivo se rompe en un anillo de escombros.
+- **Zona habitable:** dónde un planeta rocoso podría tener agua líquida.
+- **Agujeros negros** dibujados trazando cómo la gravedad curva la luz (sombra, disco de acreción y anillo de fotones).
+
+Unidades: distancia en UA, masa en masas solares, tiempo en años. La física de las órbitas es en un plano; la vista es 3D.
+
+## Cómo está hecho
+
+| Archivo | Qué es |
+|---|---|
+| `index.html` | El juego entero: interfaz, evolución de las estrellas y vista 3D con [Three.js](https://threejs.org/). |
+| `sim/src/lib.rs` | El motor de física en Rust: gravedad, paso de tiempo y choques. Se compila a WebAssembly sin dependencias y queda incrustado en `index.html`. |
+| `build.sh` | Corre los tests del motor, lo compila y lo incrusta en `index.html`. |
+
+Si el navegador no puede cargar WebAssembly, el juego usa una versión en JavaScript de la misma física. La barra de arriba indica cuál está usando.
+
+### Compilar el motor
+
+Necesitás [Rust](https://rustup.rs/) y el objetivo de WebAssembly:
+
+```bash
+rustup target add wasm32-unknown-unknown
+```
+
+```bash
+./build.sh
+```
+
+Para correr solo los tests:
+
+```bash
+cargo test --manifest-path sim/Cargo.toml
+```
+
+`index.html` se abre directo en el navegador, sin servidor.
+
+## Licencia
+
+[MIT](LICENSE)
