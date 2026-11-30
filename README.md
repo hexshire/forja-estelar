@@ -6,11 +6,11 @@ Simulador para crear sistemas solares soltando elementos de la tabla periódica 
 
 ## Cómo se juega
 
-1. Armá la mezcla en el **pincel**: hacé click en elementos de la tabla periódica, o usá los presets "Tipo Sol" y "Tipo Tierra".
+1. Armá la mezcla en el **pincel**: hacé click en elementos de la tabla periódica, o usá los presets "Tipo Sol", "Tipo Tierra", "Asteroide" y "Cometa".
 2. Elegí la **cantidad** (en átomos), la **dispersión** (de un punto a una nube de años luz), el **giro**, la **inclinación del eje** y la **inclinación de la órbita** (para lanzar fuera del plano).
 3. Mirá la **vista previa** del pincel: cómo va a ser lo que soltás y qué le va a pasar.
 4. **Arrastrá** en el espacio para soltar y lanzar, o arrastrá desde un planeta o una estrella para dejarlo en órbita alrededor de ese cuerpo. La línea muestra la órbita: verde si queda estable, roja si choca y gris si se escapa.
-5. Hacé click en un objeto (en el espacio o en la lista) para ver su **ficha**. Desde ahí podés agregarle lunas a un planeta, o un planeta en la zona habitable de una estrella.
+5. Hacé click en un objeto (en el espacio o en la lista) para ver su **ficha**. Desde ahí podés agregarle lunas a un planeta, o a una estrella un planeta en la zona habitable, un cinturón de asteroides o un cometa.
 
 | Control | Qué hace |
 |---|---|
@@ -32,6 +32,7 @@ Simulador para crear sistemas solares soltando elementos de la tabla periódica 
 - **Composición que cambia:** las estrellas convierten hidrógeno en helio; las gigantes, helio en carbono y oxígeno; las supergigantes llegan hasta el hierro. Lo que expulsan al morir lleva lo que fabricaron.
 - **Evolución estelar:** gigante roja que se traga los planetas cercanos, nebulosa planetaria con enana blanca, o supernova que deja una estrella de neutrones o un agujero negro y una nube con hierro, silicio y oro.
 - **Evaporación:** un planeta demasiado caliente pierde masa, más rápido cuanto más calor. Los rocosos primero se funden (planetas de lava); los gaseosos pierden primero el hidrógeno y el helio, y pueden quedar como núcleo rocoso.
+- **Asteroides y cometas:** los cuerpos chicos de roca son asteroides (con forma irregular); los de hielo y polvo son cometas, que al acercarse a la estrella forman su coma y su cola, y se van gastando en cada pasada.
 - **Límite de Roche:** lo que se acerca demasiado a un cuerpo mucho más masivo se rompe en un anillo de escombros.
 - **Zona habitable:** dónde un planeta rocoso podría tener agua líquida.
 - **Agujeros negros** dibujados trazando cómo la gravedad curva la luz (sombra, disco de acreción y anillo de fotones).

@@ -35,7 +35,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 <aside>
 <h3>Tabla periódica</h3><div id="pt"></div>
 <h3>Pincel</h3>
-<div><button data-p="sol">Tipo Sol</button><button data-p="tierra">Tipo Tierra</button><button data-p="">Limpiar</button></div>
+<div><button data-p="sol">Tipo Sol</button><button data-p="tierra">Tipo Tierra</button><button data-p="asteroide">Asteroide</button><button data-p="cometa">Cometa</button><button data-p="">Limpiar</button></div>
 <div id="mix"></div>
 <label>Cantidad: <b id="qv"></b><input id="q" type="range" min="30" max="62" step="0.1" value="57"></label>
 <label>Dispersión: <b id="dv"></b><input id="d" type="range" min="-12" max="5" step="0.1" value="2"></label>
@@ -57,9 +57,9 @@ const G=4*Math.PI**2,U=1.6605e-27,MSUN=1.989e30,AU=1.496e11,MJ=9.55e-4,ME=3.0e-6
 // Los 118 elementos: símbolo, nombre, masa atómica, densidad en g/cm³ (sólida o líquida; la de los superpesados es estimada)
 const E="H Hidrógeno 1.008 .086,He Helio 4.003 .145,Li Litio 6.94 .534,Be Berilio 9.012 1.85,B Boro 10.81 2.34,C Carbono 12.01 2.267,N Nitrógeno 14.01 1.026,O Oxígeno 16 1.426,F Flúor 19 1.7,Ne Neón 20.18 1.444,Na Sodio 22.99 .971,Mg Magnesio 24.31 1.738,Al Aluminio 26.98 2.7,Si Silicio 28.09 2.329,P Fósforo 30.97 1.82,S Azufre 32.06 2.07,Cl Cloro 35.45 2.03,Ar Argón 39.95 1.62,K Potasio 39.1 .862,Ca Calcio 40.08 1.55,Sc Escandio 44.96 2.985,Ti Titanio 47.87 4.506,V Vanadio 50.94 6,Cr Cromo 52 7.19,Mn Manganeso 54.94 7.21,Fe Hierro 55.85 7.874,Co Cobalto 58.93 8.9,Ni Níquel 58.69 8.908,Cu Cobre 63.55 8.96,Zn Zinc 65.38 7.14,Ga Galio 69.72 5.91,Ge Germanio 72.63 5.323,As Arsénico 74.92 5.727,Se Selenio 78.97 4.81,Br Bromo 79.9 3.1,Kr Kriptón 83.8 2.82,Rb Rubidio 85.47 1.532,Sr Estroncio 87.62 2.64,Y Itrio 88.91 4.472,Zr Circonio 91.22 6.52,Nb Niobio 92.91 8.57,Mo Molibdeno 95.95 10.28,Tc Tecnecio 98 11,Ru Rutenio 101.1 12.45,Rh Rodio 102.9 12.41,Pd Paladio 106.4 12.02,Ag Plata 107.9 10.49,Cd Cadmio 112.4 8.65,In Indio 114.8 7.31,Sn Estaño 118.7 7.27,Sb Antimonio 121.8 6.697,Te Telurio 127.6 6.24,I Yodo 126.9 4.93,Xe Xenón 131.3 3.54,Cs Cesio 132.9 1.93,Ba Bario 137.3 3.51,La Lantano 138.9 6.162,Ce Cerio 140.1 6.77,Pr Praseodimio 140.9 6.77,Nd Neodimio 144.2 7.01,Pm Prometio 145 7.26,Sm Samario 150.4 7.52,Eu Europio 152 5.244,Gd Gadolinio 157.3 7.9,Tb Terbio 158.9 8.23,Dy Disprosio 162.5 8.54,Ho Holmio 164.9 8.79,Er Erbio 167.3 9.066,Tm Tulio 168.9 9.32,Yb Iterbio 173 6.9,Lu Lutecio 175 9.841,Hf Hafnio 178.5 13.31,Ta Tántalo 180.9 16.69,W Wolframio 183.8 19.25,Re Renio 186.2 21.02,Os Osmio 190.2 22.59,Ir Iridio 192.2 22.56,Pt Platino 195.1 21.45,Au Oro 197 19.3,Hg Mercurio 200.6 13.53,Tl Talio 204.4 11.85,Pb Plomo 207.2 11.34,Bi Bismuto 209 9.78,Po Polonio 209 9.2,At Astato 210 6.4,Rn Radón 222 4.4,Fr Francio 223 2.48,Ra Radio 226 5.5,Ac Actinio 227 10.07,Th Torio 232 11.72,Pa Protactinio 231 15.37,U Uranio 238 19.1,Np Neptunio 237 20.45,Pu Plutonio 244 19.82,Am Americio 243 13.67,Cm Curio 247 13.51,Bk Berkelio 247 14.78,Cf Californio 251 15.1,Es Einstenio 252 8.84,Fm Fermio 257 9.7,Md Mendelevio 258 10.3,No Nobelio 259 9.9,Lr Lawrencio 266 15.6,Rf Rutherfordio 267 23.2,Db Dubnio 268 29.3,Sg Seaborgio 269 35,Bh Bohrio 270 37.1,Hs Hasio 269 41,Mt Meitnerio 278 37.4,Ds Darmstatio 281 34.8,Rg Roentgenio 282 28.7,Cn Copernicio 285 14,Nh Nihonio 286 16,Fl Flerovio 289 11.4,Mc Moscovio 290 13.5,Lv Livermorio 293 12.9,Ts Teneso 294 7.2,Og Oganesón 294 5".split(',').map(s=>s.split(' '));
 const EL={};E.forEach(e=>EL[e[0]]={A:+e[2],rho:e[3]*1000});
-const NAMES={cloud:'Nube',nebula:'Nebulosa',star:'Estrella',brown:'Enana marrón',gas:'Gigante gaseoso',rocky:'Planeta rocoso',dense:'Planeta denso',wd:'Enana blanca',ns:'Estrella de neutrones',bh:'Agujero negro',debris:'Escombros',giant:'Gigante roja',sgiant:'Supergigante roja'};
-const COL={cloud:'#7aa2ff',nebula:'#a68cff',star:'#ffd36b',brown:'#b0643c',gas:'#e0b98a',rocky:'#7fb2d9',dense:'#9aa0a8',wd:'#e8f0ff',ns:'#99ffff',bh:'#000000',debris:'#c8b8a0',giant:'#ff8a50',sgiant:'#ff6040'};
-const PRE={sol:{mix:{H:74,He:24,O:1,C:1},q:57,d:2,s:50,t:7},tierra:{mix:{Fe:32,O:30,Si:15,Mg:14,S:3,Ni:2},q:50,d:-6,s:0,t:23}};
+const NAMES={cloud:'Nube',nebula:'Nebulosa',star:'Estrella',brown:'Enana marrón',gas:'Gigante gaseoso',rocky:'Planeta rocoso',dense:'Planeta denso',wd:'Enana blanca',ns:'Estrella de neutrones',bh:'Agujero negro',debris:'Escombros',giant:'Gigante roja',sgiant:'Supergigante roja',asteroid:'Asteroide',comet:'Cometa'};
+const COL={cloud:'#7aa2ff',nebula:'#a68cff',star:'#ffd36b',brown:'#b0643c',gas:'#e0b98a',rocky:'#7fb2d9',dense:'#9aa0a8',wd:'#e8f0ff',ns:'#99ffff',bh:'#000000',debris:'#c8b8a0',giant:'#ff8a50',sgiant:'#ff6040',asteroid:'#a39b8f',comet:'#bfe3ff'};
+const PRE={sol:{mix:{H:74,He:24,O:1,C:1},q:57,d:2,s:50,t:7},tierra:{mix:{Fe:32,O:30,Si:15,Mg:14,S:3,Ni:2},q:50,d:-6,s:0,t:23},asteroide:{mix:{O:35,Si:20,Fe:25,Mg:15,S:3,Ni:2},q:44,d:-8,s:0,t:20},cometa:{mix:{O:55,H:7,C:15,N:3,Si:10,Fe:5,Mg:5},q:41,d:-9,s:0,t:30}};
 let mix={...PRE.sol.mix},bodies=[],snaps=[],t=0,nid=1,sel=null,paused=false,drag=null,pan=null,prev=null,rot=null,zt=null,pvDirty=true;
 const cam={x:0,y:0,z:0,s:15};
 
@@ -87,7 +87,7 @@ const spinAxis=b=>{const t=b.tilt||0,a=b.az||0;return[Math.sin(t)*Math.sin(a),Ma
 const orbNormal=(b,P)=>norm(cross(rel(b,P),relv(b,P)));
 
 function classify(b){const M=b.m;
- if(b.type=='bh'||(b.type=='ns'&&M>3))return'bh';if(b.type=='ns')return'ns';if(b.type=='wd')return M>1.4?'ns':'wd';if(b.type=='giant'||b.type=='sgiant')return b.type;if(b.frag)return'debris';
+ if(b.type=='bh'||(b.type=='ns'&&M>3))return'bh';if(b.type=='ns')return'ns';if(b.type=='wd')return M>1.4?'ns':'wd';if(b.type=='giant'||b.type=='sgiant')return b.type;if(b.frag)return'debris';if(M<2e-10)return(b.f.H||0)>.03&&(b.f.O||0)+(b.f.H||0)+(b.f.C||0)+(b.f.N||0)>.5?'comet':'asteroid'; // cuerpos chicos: hielo y polvo → cometa; roca → asteroide
  if(light(b.f)>.5)return M>.08?'star':M>13*MJ?'brown':'gas';
  return M>3?'bh':M>1?'ns':meanA(b.f)>60?'dense':'rocky'}
 function radius(b){const M=b.m;switch(b.type){case'bh':return 1.97e-8*M;case'ns':return 8e-8;case'wd':return 4.3e-5;case'star':return .00465*M**.8;case'giant':case'sgiant':return .00465*(b.m0||M)**.8*(1+(b.type=='giant'?149:79)*Math.min(1,Math.max(0,(b.age-b.tms)/(.3*b.tg))));
@@ -143,7 +143,7 @@ function merge(a,b){const M=a.m+b.m,f={},big=a.m>=b.m?a:b,ty=[a.type,b.type];
  for(const o of[a,b])for(const k in o.f)f[k]=(f[k]||0)+o.f[k]*o.m/M;
  const st=ty.includes('bh')?'bh':ty.includes('ns')?'ns':ty.includes('wd')?'wd':ty.includes('sgiant')?'sgiant':ty.includes('giant')?'giant':'';
  let r=0;if(!st&&a.r>0&&b.r>0)r=Math.cbrt(a.r**3+b.r**3); // solo se fusionan nubes con nubes o sólidos con sólidos: el gas atraviesa estrellas y planetas
- Object.assign(a,{x:(a.x*a.m+b.x*b.m)/M,y:(a.y*a.m+b.y*b.m)/M,z:(a.z*a.m+b.z*b.m)/M,vx:(a.vx*a.m+b.vx*b.m)/M,vy:(a.vy*a.m+b.vy*b.m)/M,vz:(a.vz*a.m+b.vz*b.m)/M,m:M,f,id:big.id,age:big.age,r,type:st,spin:((a.spin||0)*a.m+(b.spin||0)*b.m)/M,r0:Math.cbrt((a.r0||0)**3+(b.r0||0)**3),frag:a.frag&&b.frag,tilt:Math.min(Math.PI,Math.abs((big.tilt||0)+(Math.random()-.5)*Math.PI*Math.min(1,3*Math.min(a.m,b.m)/Math.max(a.m,b.m)))),az:big.az||0,tms:big.tms,tg:big.tg,m0:big.m0,ej:a.ej||b.ej,nn:a.nn||b.nn,nc:a.nc||b.nc});
+ Object.assign(a,{x:(a.x*a.m+b.x*b.m)/M,y:(a.y*a.m+b.y*b.m)/M,z:(a.z*a.m+b.z*b.m)/M,vx:(a.vx*a.m+b.vx*b.m)/M,vy:(a.vy*a.m+b.vy*b.m)/M,vz:(a.vz*a.m+b.vz*b.m)/M,m:M,f,id:big.id,age:big.age,r,type:st,spin:((a.spin||0)*a.m+(b.spin||0)*b.m)/M,r0:Math.cbrt((a.r0||0)**3+(b.r0||0)**3),frag:a.frag&&b.frag,tilt:Math.min(Math.PI,Math.abs((big.tilt||0)+(Math.random()-.5)*Math.PI*Math.min(1,3*Math.min(a.m,b.m)/Math.max(a.m,b.m)))),az:big.az||0,tms:big.tms,tg:big.tg,m0:big.m0,ej:a.ej||b.ej,nn:a.nn||b.nn,nc:a.nc||b.nc,mi:undefined});
  a.type=r?'cloud':classify(a);fin(a)}
 
 // Cuerpo dominante: el más masivo que "manda" cerca (aprox. esfera de Hill con m/d³)
@@ -160,13 +160,14 @@ function prop(k,dt){const M=(k.M+k.n*dt)%(2*Math.PI);let E=k.e>.8?Math.PI:M;for(
 let flashes=[];const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,flash=(p,s,c)=>RM||flashes.push({x:p.x,y:p.y,z:p.z||0,s,c,t0:performance.now()});
 // Evaporación: un planeta demasiado caliente pierde masa, más rápido cuanto más calor (se duplica el calor y tarda 256 veces menos).
 // Los gaseosos pierden primero el hidrógeno y el helio, y pueden quedar como núcleo rocoso. Lo que queda casi sin masa desaparece.
-let evap=0;const EVT={rocky:2500,dense:2500,debris:2500,gas:2000,brown:2000},tempK=b=>255*flux(b)**.25; // umbral en kelvin y temperatura de equilibrio
+let evap=0;const EVT={rocky:2500,dense:2500,debris:2500,asteroid:2500,gas:2000,brown:2000,comet:150},tempK=b=>255*flux(b)**.25; // umbral en kelvin y temperatura de equilibrio
 function evaporate(dt){if(!(dt>0))return;for(const b of bodies){const T0=EVT[b.type];b.evap=null;if(!T0||b.r>0)continue;let F=0,src=null,fm=0;
   for(const q of bodies){const L=lum(q);if(L&&q!==b){const d=dist(q,b),fq=L/(d*d);F+=fq;if(fq>fm){fm=fq;src=q}}}
   const T=255*F**.25;if(T<T0)continue;const tau=1e6*(T0/T)**8,loss=b.m*(1-Math.exp(-dt/tau)),mk={};for(const k in b.f)mk[k]=b.f[k]*b.m;let rest=loss;
   if(b.type=='gas'||b.type=='brown'){const lm=(mk.H||0)+(mk.He||0),take=Math.min(rest,lm);if(lm>0)for(const k of['H','He'])if(mk[k])mk[k]=Math.max(0,mk[k]-take*mk[k]/lm);rest-=take}
   if(rest>0){let tot=0;for(const k in mk)tot+=mk[k];for(const k in mk)mk[k]=Math.max(0,mk[k]-rest*mk[k]/tot)}
-  b.m-=loss;if(b.m<3e-13){b.dead=true;evap++;flash(b,30,'#ffb36b');if(sel===b.id)sel=null;continue}
+  if(!b.mi)b.mi=b.m;b.m-=loss;if(b.m<.005*b.mi){ // perdió el 99,5% de su masa: desaparece
+  b.dead=true;evap++;flash(b,30,'#ffb36b');if(sel===b.id)sel=null;continue}
   b.f=fracs(mk);b.type=classify(b);fin(b);b.evap={tau,T,d:norm(rel(b,src))}}
  bodies=bodies.filter(b=>!b.dead)}
 function frame(dtF){const rl=[];
@@ -200,7 +201,7 @@ function roche(){for(const b of[...bodies]){if(b.dead||b.r>0||b.frag||b.type=='b
  for(let i=0;i<12;i++){const o=orbit(P,D.r,b.m/12,b.f,1,th+i*Math.PI/6,n);o.frag=true;o.type='debris';fin(o)}flash(b,60,'#c8b8a0')}
  bodies=bodies.filter(b=>!b.dead)}
 // Estelas relativas al cuerpo que orbitan (así se ven elipses y no espirales)
-function trails(){for(const b of bodies){if(b.rail||b.r>0){b.tr=null;continue}const P=dom(b,bodies)?.b,id=P?P.id:0,d=P?rel(b,P):[b.x,b.y,b.z];
+function trails(){for(const b of bodies){if(b.rail||b.r>0||b.type=='asteroid'){b.tr=null;continue}const P=dom(b,bodies)?.b,id=P?P.id:0,d=P?rel(b,P):[b.x,b.y,b.z];
  if(!b.tr||b.tp!==id){b.tr=[];b.tp=id}const l=b.tr[b.tr.length-1];if(!l||Math.hypot(d[0]-l[0],d[1]-l[1],d[2]-l[2])*cam.s>2){b.tr.push(d);if(b.tr.length>200)b.tr.shift()}}}
 // Dónde cae lo que soltás: donde empezaste a arrastrar o, si arrastraste desde un cuerpo, donde soltás (alrededor de ese cuerpo)
 const dropPos=()=>drag.parent?[drag.parent.x+drag.ox,drag.parent.y+drag.oy,drag.parent.z]:[drag.x0,drag.y0,drag.z];
@@ -261,6 +262,15 @@ function addCompanion(P){const D=dom(P,bodies),sg=Math.sign(P.spin||1)||1,ax=spi
  const n=bodies.filter(q=>q!==P&&dom(q,bodies)?.b===P).length,r=Math.max(1.5*roche,Math.min(60*P.R,.3*rH))*1.6**n;
  if(D&&r>.45*rH){flash(P,25,'#ff5555');return} // no entran más lunas estables
  const o=orbit(P,r,m,ff,sg,undefined,ax);flash(o,20,'#c8d6ff')}
+// Cinturón de asteroides (como el del Sol, entre 2,2 y 3,3 UA, corrido según el brillo de la estrella) y cometas en órbitas muy alargadas
+const ROCA=fracs({O:35,Si:20,Fe:25,Mg:15,S:3,Ni:2}),CARB=fracs({O:40,C:12,Si:15,Mg:12,Fe:18,S:2,H:1}),HIELO=fracs(PRE.cometa.mix);
+function tiltedNormal(n,deg){const k=norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),a=deg*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),kv=cross(k,n),kd=dotv(k,n);return norm(n.map((x,i)=>x*c+kv[i]*sn+k[i]*kd*(1-c)))}
+const scaleVel=(o,S,k)=>{o.vx=S.vx+(o.vx-S.vx)*k;o.vy=S.vy+(o.vy-S.vy)*k;o.vz=S.vz+(o.vz-S.vz)*k};
+function addBelt(S){const L=Math.sqrt(lum(S)),n=spinAxis(S),sg=Math.sign(S.spin||1)||1;demo=false;
+ for(let i=0;i<40;i++){const o=orbit(S,L*(2.2+1.1*Math.random()),10**(-13+2*Math.random()),Math.random()<.3?CARB:ROCA,sg,undefined,tiltedNormal(n,8*Math.random()));scaleVel(o,S,1+(Math.random()-.5)*.12)} // órbitas un poco ovaladas e inclinadas
+ flash(S,40,'#a39b8f')}
+function addComet(S){const L=Math.sqrt(lum(S)),q=L*(.4+Math.random()),Q=L*(20+20*Math.random());demo=false; // llegan desde cualquier dirección, como los de la nube de Oort
+ const o=orbit(S,Q,10**(-16+2*Math.random()),HIELO,1,undefined,norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]));scaleVel(o,S,Math.sqrt(2*q/(Q+q)));flash(o,30,'#bfe3ff')} // en el afelio: velocidad para pasar a q de la estrella
 function showInfo(){const b=bodies.find(o=>o.id===sel),el=$('info');if(!b){el.hidden=true;return}el.hidden=false;const solid=!(b.r>0),rem=['bh','ns','wd'].includes(b.type);
  const rows=[['Masa',fM(b.m)],[solid?'Radio':'Tamaño',fD(b.R)],['Composición',Object.entries(b.f||{}).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k,v])=>k+' '+(v<.01?(v*100).toFixed(2):Math.round(v*100))+'%').join(' · ')]];
  const D=dom(b,bodies);if(D&&!escaping(b,D)){const k=kep(b,D.b);rows.push(['Órbita','alrededor de '+nameOf(D.b)]);if(k)rows.push(['Distancia media',fD(k.a)],['Año',fT(k.T)],['Excentricidad',k.e.toFixed(2)]);const inc=Math.round(Math.acos(Math.max(-1,Math.min(1,orbNormal(b,D.b)[2])))*180/Math.PI);rows.push(['Inclinación de la órbita',inc+'°'+(inc>90?' (retrógrada)':'')])}
@@ -269,15 +279,15 @@ function showInfo(){const b=bodies.find(o=>o.id===sel),el=$('info');if(!b){el.hi
   rows.push(['Fusiona',b.type=='star'?'hidrógeno → helio':b.type=='giant'?'helio → carbono y oxígeno':'helio, carbono, oxígeno y silicio, hasta hierro']);
   if(b.type=='star'){const life=1e10*b.m**-2.5;rows.push(['Vida',Math.min(99,b.age/life*100).toFixed(0)+'% · le quedan '+fT(Math.max(0,life-b.age))])}else rows.push(['Etapa','la última: está por morir'])}
  else if(solid&&!rem){const F=flux(b);if(F>0)rows.push(['Temperatura',Math.round(255*F**.25-273)+' °C sin efecto invernadero']);if((b.type=='rocky'||b.type=='dense')&&255*F**.25>1500)rows.push(['Superficie','fundida: es un planeta de lava']);
-  if(b.evap)rows.push(['Evaporación','<span style="color:#ffb36b">pierde '+num(100*(1-Math.exp(-1/b.evap.tau)))+'% de su masa por año · desaparece en unos '+fT(b.evap.tau*Math.log(b.m/3e-13))+'</span>'])}
+  if(b.evap)rows.push(['Evaporación','<span style="color:#ffb36b">pierde '+num(100*(1-Math.exp(-1/b.evap.tau)))+'% de su masa por año · desaparece en unos '+fT(b.evap.tau*Math.log(b.m/(.005*(b.mi||b.m))))+'</span>'])}
  if(solid&&b.type!='bh')rows.push(['Inclinación del eje',Math.round((b.tilt||0)*180/Math.PI)+'°']);
  const h=habit(b);if(h)rows.push(['Agua líquida',h=='habitable'?'<span style="color:#4ade80">posible: está en la zona habitable</span>':'no: '+h]);
- const act=solid&&['rocky','dense','gas','brown'].includes(b.type)?'<button id="iadd">Agregar luna</button>':b.type=='star'?'<button id="iadd">Agregar planeta en la zona habitable</button>':'';
- el.innerHTML=`<button id="ix" aria-label="Cerrar ficha">✕</button><b style="color:${b.type=='bh'?'#ff9900':(b.nc||COL[b.type])}">●</b> <b>${nameOf(b)}</b><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${act}`;const ia=$('iadd');if(ia)ia.onpointerdown=()=>addCompanion(b);
+ const act=solid&&['rocky','dense','gas','brown'].includes(b.type)?'<button id="iadd">Agregar luna</button>':b.type=='star'?'<button id="iadd">Agregar planeta en la zona habitable</button><button id="ibelt">Agregar cinturón de asteroides</button><button id="icom">Agregar cometa</button>':'';
+ el.innerHTML=`<button id="ix" aria-label="Cerrar ficha">✕</button><b style="color:${b.type=='bh'?'#ff9900':(b.nc||COL[b.type])}">●</b> <b>${nameOf(b)}</b><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${act}`;const ia=$('iadd');if(ia)ia.onpointerdown=()=>addCompanion(b);const ib=$('ibelt');if(ib)ib.onpointerdown=()=>addBelt(b);const ic=$('icom');if(ic)ic.onpointerdown=()=>addComet(b);
  $('ix').onpointerdown=()=>{sel=null;showInfo()}}
 function showList(){let err=0,hab=0;const nm=nameOf;
- const deb=bodies.filter(b=>b.type=='debris').length;
- $('list').innerHTML=(evap?`<small>Se evaporaron: ${evap}</small><br>`:'')+(lost?`<small>Se perdieron en el espacio: ${lost}</small><br>`:'')+(deb?`<small>Escombros en anillos: ${deb}</small>`:'')+[...bodies].filter(b=>b.type!='debris').sort((a,b)=>b.m-a.m).map(b=>{const D=dom(b,bodies);let o='';
+ const deb=bodies.filter(b=>b.type=='debris').length,ast=bodies.filter(b=>b.type=='asteroid').length;
+ $('list').innerHTML=(evap?`<small>Se evaporaron: ${evap}</small><br>`:'')+(lost?`<small>Se perdieron en el espacio: ${lost}</small><br>`:'')+(deb?`<small>Escombros en anillos: ${deb}</small><br>`:'')+(ast?`<small>Asteroides: ${ast}</small>`:'')+[...bodies].filter(b=>b.type!='debris'&&b.type!='asteroid').sort((a,b)=>b.m-a.m).map(b=>{const D=dom(b,bodies);let o='';
   if(D&&!escaping(b,D))o='orbita '+nm(D.b);else if(!['star','giant','sgiant','bh','ns','wd','cloud','nebula'].includes(b.type)){o='errante';err++}
   if(b.type=='star')o=(o?o+' · ':'')+'vida '+Math.min(99,b.age/(1e10*b.m**-2.5)*100).toFixed(0)+'%';else if(b.tms)o=(o?o+' · ':'')+'última etapa';if(habit(b)=='habitable'){o=(o?o+' · ':'')+'<span style="color:#4ade80">habitable</span>';hab++}if(b.evap)o=(o?o+' · ':'')+'<span style="color:#ffb36b">evaporándose</span>';
   return`<div class="row${b.id===sel?' sel':''}" data-id="${b.id}"><span><span style="color:${b.type=='bh'?'#ff9900':COL[b.type]}">●</span> ${nm(b)}<br><small>${o}</small></span><small>${fM(b.m)}</small></div>`}).join('')||'<small>Todavía no hay nada</small>';
@@ -299,9 +309,9 @@ const isStar=b=>b.type=='star'||b.type=='giant'||b.type=='sgiant',sc=b=>b.type==
 const starCol=m=>m<.45?[255,140,80]:m<.8?[255,190,120]:m<1.4?[255,226,165]:m<3?[245,245,255]:[170,200,255];
 const lerpC=(p,t)=>{t=Math.min(.999,Math.max(0,t))*(p.length-1);const i=Math.floor(t),f=t-i,a=p[i],b=p[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]};
 const PAL={ocean:[[18,40,95],[30,70,140],[60,105,70],[125,120,80],[190,180,160],[240,240,245]],mars:[[60,30,22],[115,55,35],[165,95,60],[205,150,110]],moon:[[55,55,60],[100,98,95],[150,145,140],[195,190,185]],
- dense:[[60,62,70],[115,118,126],[170,172,180],[220,222,228]],gas:[[120,80,50],[200,155,105],[235,215,180],[170,120,85],[225,190,150]],brown:[[55,20,30],[100,45,45],[140,75,60],[85,35,40]]};
-function texFor(b){const W=b.type=='debris'?64:256,H=W/2,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),img=g.createImageData(W,H),sd=b.id*7919,f=b.f||{};
- let pal=b.type=='gas'?PAL.gas:b.type=='brown'?PAL.brown:b.type=='dense'?PAL.dense:(f.Fe||0)>.45?PAL.mars:(f.O||0)>.2?PAL.ocean:PAL.moon;
+ dense:[[60,62,70],[115,118,126],[170,172,180],[220,222,228]],gas:[[120,80,50],[200,155,105],[235,215,180],[170,120,85],[225,190,150]],brown:[[55,20,30],[100,45,45],[140,75,60],[85,35,40]],comet:[[22,22,25],[45,43,40],[70,66,60],[95,92,88]]};
+function texFor(b){const W=['debris','asteroid','comet'].includes(b.type)?64:256,H=W/2,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),img=g.createImageData(W,H),sd=b.id*7919,f=b.f||{};
+ let pal=b.type=='comet'?PAL.comet:b.type=='asteroid'?PAL.moon:b.type=='gas'?PAL.gas:b.type=='brown'?PAL.brown:b.type=='dense'?PAL.dense:(f.Fe||0)>.45?PAL.mars:(f.O||0)>.2?PAL.ocean:PAL.moon;
  if(isStar(b)){const T=sc(b);pal=[T.map(v=>v*.55),T.map(v=>v*.85),T,T.map(v=>Math.min(255,v+40))]}
  const band=b.type=='gas'||b.type=='brown',gs=b.type=='star'?9:3.5;
  for(let j=0;j<H;j++){const lat=(j/H-.5)*Math.PI,cl=Math.cos(lat),z=Math.sin(lat);for(let i=0;i<W;i++){const lo=i/W*6.2832,x=cl*Math.cos(lo),y=cl*Math.sin(lo);
@@ -343,6 +353,7 @@ function build(b){const o={g:new THREE.Group(),type:b.type};scene.add(o.g);
   const lit=!['bh','star','giant','sgiant','wd','ns'].includes(b.type);
   o.mesh=new THREE.Mesh(SPH,b.type=='bh'?new THREE.MeshBasicMaterial({color:0}):lit?queueTex(new THREE.MeshLambertMaterial({color:COL[b.type]}),b):isStar(b)?queueTex(new THREE.MeshBasicMaterial({color:new THREE.Color(...sc(b).map(v=>v/255))}),b):new THREE.MeshBasicMaterial({color:COL[b.type]}));tilt.add(o.mesh);
   if(b.type=='gas'||(b.type=='rocky'&&(b.f.O||0)>.2)){o.halo=sprite(b.type=='gas'?'#d9b98a':'#6fa8ff',.35);o.g.add(o.halo)} // atmósfera
+  if(b.type=='comet'){o.halo=sprite('#bfe3ff',.6);o.g.add(o.halo)} // coma: el gas que suelta el núcleo al calentarse
   if(b.type=='gas'&&b.id%5<2){o.ring=new THREE.Mesh(RG,new THREE.MeshBasicMaterial({map:RINGT,color:0xe8d5b0,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));o.ring.rotation.x=-Math.PI/2;tilt.add(o.ring)}
   if(!lit&&b.type!='bh'){o.glow=sprite(isStar(b)?new THREE.Color(...sc(b).map(v=>v/255)):COL[b.type],.9);o.g.add(o.glow)}
   if(b.type=='bh'){o.mesh.visible=false;const m=new THREE.Matrix4().makeRotationY(b.az||0).multiply(new THREE.Matrix4().makeRotationX(b.tilt||0));o.bh=new THREE.Mesh(QUAD,new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Vector3()},uRs:{value:5},uT:{value:0},uO:{value:12},uR:{value:new THREE.Matrix3().setFromMatrix4(m).transpose()}},vertexShader:BHV,fragmentShader:BHF,transparent:true,depthWrite:false,premultipliedAlpha:true,side:THREE.DoubleSide}));o.bh.frustumCulled=false;o.g.add(o.bh)}
@@ -370,15 +381,15 @@ function render(rdt){const H=cv.clientHeight,s=cam.s,P3=o=>[(o.x-cam.x)*s,((o.z|
  const seen=new Set();
  for(const b of bodies){let o=objs.get(b.id);if(o&&o.type!==b.type){dispose(o);o=null}if(!o)o=build(b);seen.add(b.id);o.g.position.set(...P3(b));
   if(b.r>0){const S=Math.max(2*b.r*s,10);o.glow.scale.set(S,S,1)}
-  else{const r=Math.max(b.R*s,isStar(b)?4:2.5);o.mesh.scale.setScalar(r);o.mesh.rotation.y+=rdt*.7*Math.sign(b.spin||1);
-   if(o.axis){o.axis.scale.setScalar(r);o.axis.visible=r>6}if(o.halo){const S=Math.max(r*2.6,7);o.halo.scale.set(S,S,1)}if(o.ring){o.ring.scale.setScalar(r);o.ring.visible=r>3}if(o.bh){let gap=1e9;for(const q of bodies)if(q!==b)gap=Math.min(gap,dist(q,b)*s-Math.max(q.R*s,2.5)); // el disco dibujado nunca llega al vecino más cercano
+  else{const r=Math.max(b.R*s,isStar(b)?4:2.5);if(b.type=='asteroid'){b.sh=b.sh||[1,.55+Math.random()*.35,.7+Math.random()*.3];o.mesh.scale.set(r*b.sh[0],r*b.sh[1],r*b.sh[2])}else o.mesh.scale.setScalar(r); // los asteroides no tienen gravedad para redondearseo.mesh.rotation.y+=rdt*.7*Math.sign(b.spin||1);
+   if(o.axis){o.axis.scale.setScalar(r);o.axis.visible=r>6}if(o.halo){const S=b.type=='comet'?(b.evap?Math.min(40,10+b.evap.T/25):0):Math.max(r*2.6,7);o.halo.visible=S>0;o.halo.scale.set(S,S,1)}if(o.ring){o.ring.scale.setScalar(r);o.ring.visible=r>3}if(o.bh){let gap=1e9;for(const q of bodies)if(q!==b)gap=Math.min(gap,dist(q,b)*s-Math.max(q.R*s,2.5)); // el disco dibujado nunca llega al vecino más cercano
    const rs=Math.max(b.R*s,Math.min(5,gap/13)),u=o.bh.material.uniforms;const out=Math.min(12,Math.max(3.5,gap/rs-.5));u.uO.value=out;o.bh.scale.setScalar(rs*(out+3));o.bh.quaternion.copy(cam3.quaternion);u.uRs.value=rs;u.uC.value.copy(o.g.position);u.uT.value=performance.now()/1000}if(o.glow){const S=isStar(b)?Math.max(r*(b.type=='star'?6:2.2),30):16;o.glow.scale.set(S,S,1)}}}
  for(const[id,o]of objs)if(!seen.has(id)){dispose(o);objs.delete(id)}
  pli=0;
- for(const b of bodies){const c=b.type=='bh'?'#ff9900':COL[b.type];
+ for(const b of bodies){if(b.type=='asteroid')continue;const c=b.type=='bh'?'#ff9900':COL[b.type]; // los asteroides sin estela, así el cinturón se ve limpio
   if(b.rail){const Q=bodies.find(o=>o.id===b.rp),k=Q&&kep(b,Q);if(!k)continue;const pp=k.a*(1-k.e**2),pts=[];for(let i=0;i<=64;i++){const nu=i/32*Math.PI,r=pp/(1+k.e*Math.cos(nu)),cn=Math.cos(nu),sn=Math.sin(nu);pts.push([0,1,2].map(j=>[Q.x,Q.y,Q.z][j]+r*(cn*k.P[j]+sn*k.Q[j])))}line(pts,c,.35)}
   else if(b.tr&&b.tr.length>1){const Q=b.tp&&bodies.find(o=>o.id===b.tp),ox=Q?Q.x:0,oy=Q?Q.y:0,oz=Q?Q.z:0;line([...b.tr.map(([x,y,z])=>[ox+x,oy+y,oz+z]),[b.x,b.y,b.z]],c,.35)}}
- for(const b of bodies)if(b.evap){const len=Math.max(16,Math.max(b.R*s,2.5)*7)/s,d=b.evap.d;line([[b.x,b.y,b.z],[b.x+d[0]*len,b.y+d[1]*len,b.z+d[2]*len]],'#ffb36b',.7)} // cola de lo que se evapora, lejos de la estrella
+ for(const b of bodies)if(b.evap){const cm=b.type=='comet',len=(cm?Math.min(180,30*b.evap.T/150):Math.max(16,Math.max(b.R*s,2.5)*7))/s,d=b.evap.d;line([[b.x,b.y,b.z],[b.x+d[0]*len,b.y+d[1]*len,b.z+d[2]*len]],cm?'#bfe3ff':'#ffb36b',cm?.8:.7)} // cola de lo que se evapora, lejos de la estrella
  if($('hz').checked)for(const q of bodies)if(q.type=='star'){const L=lum(q);for(const fx of [1.1,.36]){const rr=Math.sqrt(L/fx);if(rr*s<6||rr*s>2e4)continue;const pts=[];for(let i=0;i<=64;i++){const a=i/32*Math.PI;pts.push([q.x+rr*Math.cos(a),q.y+rr*Math.sin(a),q.z])}line(pts,'#4ade80',.22)}}
  const sb=bodies.find(b=>b.id===sel);if(sb){const r=(Math.max(sb.R*s,3)+6)/s,pts=[];for(let i=0;i<=48;i++){const a=i/24*Math.PI;pts.push([sb.x+r*Math.cos(a),sb.y+r*Math.sin(a),sb.z])}line(pts,'#ffffff',.8)}
  if(drag){const P=drag.parent;if(P){if(drag.moved){const r=Math.hypot(drag.ox,drag.oy),pts=[];line([[P.x,P.y,P.z],dropPos()],'#ffffff',.45);for(let i=0;i<=64;i++){const a=i/32*Math.PI;pts.push([P.x+r*Math.cos(a),P.y+r*Math.sin(a),P.z])}line(pts,'#ffffff',.15)}}else line([[drag.x0,drag.y0,drag.z],[drag.x1,drag.y1,drag.z]],'#ffffff',.4);if(prev)line(prev.pts,{ok:'#55ff77',hit:'#ff5555',esc:'#888888',none:'#ffffff'}[prev.res],.9)}
@@ -408,8 +419,8 @@ function keyMove(rdt){if(!keys.size)return;const k=c=>keys.has(c)?1:0,f=k('KeyW'
 let pvT=0,pvPh=0,pvB=null,pvSrc=null;const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 function pvBuild(){pvDirty=false;const b=make(0,0,0,0,0,0);if(!b){pvB=null;$('pvt').innerHTML='<small>Elegí elementos en la tabla para el pincel</small>';return}
  let fb=b,extra='';if(b.r>0){fb={...b,r:0,type:''};fb.type=classify(fb);fin(fb);extra=b.m/b.r>9e-5*(light(b.f)+.01)?`Nube de ${fD(b.r)} que colapsa en unos ${fT(tff(b))}`:`Nube de ${fD(b.r)}: no colapsa sola, queda como nebulosa`}
- fb.id=7;pvB=fb;pvSrc=null;if(PLAN.includes(fb.type)||isStar(fb)){const c=texFor(fb).image;pvSrc=c.getContext('2d').getImageData(0,0,c.width,c.height)}
- const life=fb.type=='star'?`Vive ${fT(1e10*fb.m**-2.5)} y termina como ${fb.m>20?'agujero negro':fb.m>8?'estrella de neutrones':'enana blanca'}`:'';
+ fb.id=7;pvB=fb;pvSrc=null;if(PLAN.includes(fb.type)||isStar(fb)||fb.type=='asteroid'||fb.type=='comet'){const c=texFor(fb).image;pvSrc=c.getContext('2d').getImageData(0,0,c.width,c.height)}
+ const life=fb.type=='comet'?'Cerca de una estrella el hielo se evapora y forma la cola':fb.type=='asteroid'?'Roca chica: no tiene gravedad para redondearse':fb.type=='star'?`Vive ${fT(1e10*fb.m**-2.5)} y termina como ${fb.m>20?'agujero negro':fb.m>8?'estrella de neutrones':'enana blanca'}`:'';
  const top=Object.entries(b.f).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k,v])=>k+' '+Math.round(v*100)+'%').join(' · ');
  $('pvt').innerHTML=`<b>${NAMES[fb.type]}</b><br>${fM(fb.m)} · radio ${fD(fb.R)}<br><small>${[extra,life,top].filter(Boolean).join('<br>')}</small>`}
 function pvDraw(){const c=$('pv'),g=c.getContext('2d'),N=c.width,h=N/2,b=pvB;g.clearRect(0,0,N,N);if(!b)return;
