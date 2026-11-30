@@ -26,6 +26,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column}#zoom button{width:32px;height:32px;font-size:16px}
 #info{position:absolute;left:10px;bottom:10px;width:min(280px,calc(100% - 60px));background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:11px}
 #info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0}#info dt{color:var(--muted)}#info dd{margin:0;min-width:0;font-family:var(--mono);font-variant-numeric:tabular-nums}#ix{float:right;margin:-2px -4px 0 6px;padding:0 6px}
+#pvbox{display:flex;gap:10px;align-items:center;margin-top:10px;padding:6px;border:1px solid var(--line);border-radius:6px}#pv{flex:none;width:96px;height:96px}#pvt{min-width:0;font-size:11px;line-height:1.45}#pvo{font-size:11px;color:var(--muted);margin-top:4px;min-height:2.8em}
 @media (max-width:760px){body{flex-direction:column;height:auto;overflow:auto}main{order:-1;height:62vh;flex:none}aside,#right{width:100%}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -41,6 +42,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 <label>Giro: <b id="sv"></b><input id="sp" type="range" min="-100" max="100" step="1" value="50"></label>
 <label>Inclinación del eje: <b id="tv"></b><input id="ti" type="range" min="0" max="180" step="1" value="7"></label>
 <label>Inclinación de la órbita: <b id="ov"></b><input id="oi" type="range" min="0" max="180" step="1" value="0"></label>
+<div id="pvbox"><canvas id="pv" width="96" height="96" aria-label="Vista previa de lo que vas a soltar"></canvas><div id="pvt"></div></div><div id="pvo"></div>
 <h3>Tiempo</h3>
 <label>Velocidad: <b id="wv"></b><input id="w" type="range" min="-4" max="9" step="0.1" value="0"></label><label><input type="checkbox" id="auto" checked> Automática según el zoom</label>
 <button id="pause">⏸ Pausa</button><button id="rew">⏪ −5 s</button><button id="clr">Vaciar espacio</button>
@@ -58,7 +60,7 @@ const EL={};E.forEach(e=>EL[e[0]]={A:+e[2],rho:e[3]*1000});
 const NAMES={cloud:'Nube',nebula:'Nebulosa',star:'Estrella',brown:'Enana marrón',gas:'Gigante gaseoso',rocky:'Planeta rocoso',dense:'Planeta denso',wd:'Enana blanca',ns:'Estrella de neutrones',bh:'Agujero negro',debris:'Escombros',giant:'Gigante roja',sgiant:'Supergigante roja'};
 const COL={cloud:'#7aa2ff',nebula:'#a68cff',star:'#ffd36b',brown:'#b0643c',gas:'#e0b98a',rocky:'#7fb2d9',dense:'#9aa0a8',wd:'#e8f0ff',ns:'#99ffff',bh:'#000000',debris:'#c8b8a0',giant:'#ff8a50',sgiant:'#ff6040'};
 const PRE={sol:{mix:{H:74,He:24,O:1,C:1},q:57,d:2,s:50,t:7},tierra:{mix:{Fe:32,O:30,Si:15,Mg:14,S:3,Ni:2},q:50,d:-6,s:0,t:23}};
-let mix={...PRE.sol.mix},bodies=[],snaps=[],t=0,nid=1,sel=null,paused=false,drag=null,pan=null,prev=null,rot=null,zt=null;
+let mix={...PRE.sol.mix},bodies=[],snaps=[],t=0,nid=1,sel=null,paused=false,drag=null,pan=null,prev=null,rot=null,zt=null,pvDirty=true;
 const cam={x:0,y:0,z:0,s:15};
 
 // Tabla periódica completa: la posición de cada elemento se calcula desde su número atómico
@@ -117,18 +119,21 @@ function step(bs,dt,real){if(W)return stepW(bs,dt,real);let nd=1e9;HITS.length=0
    const q=Math.max(Math.sqrt(d2),a.r||0,b.r||0),q3=q*q*q,k=G/q3;a.ax+=dx*k*b.m;a.ay+=dy*k*b.m;a.az+=dz*k*b.m;b.ax-=dx*k*a.m;b.ay-=dy*k*a.m;b.az-=dz*k*a.m;nd=Math.min(nd,.01*Math.sqrt(q3/(G*(a.m+b.m))))}}
  for(const a of bs){a.vx+=a.ax*dt;a.vy+=a.ay*dt;a.vz+=a.az*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.z+=a.vz*dt;if(real)evolve(a,dt)}
  return Math.max(nd,1e-12)}
+// Fusión: lo que cada etapa convierte en su núcleo a lo largo de toda la etapa (fracción de la masa total)
+const FUS={star:[['H','He',.13]],giant:[['He','C',.04],['He','O',.03]],sgiant:[['He','C',.05],['He','O',.04],['C','Ne',.02],['O','Si',.02],['Si','Fe',.015]]};
+function burn(a,list,frac){a.f={...a.f};for(const[x,y,k]of list){const m=Math.min(a.f[x]||0,k*frac);if(m>0){a.f[x]-=m;a.f[y]=(a.f[y]||0)+m}}}
 function evolve(a,dt){
  if(a.r>0){if(a.ej&&a.r<a.rmax){a.r=Math.min(a.rmax,a.r+a.vexp*dt);a.type='nebula';fin(a);return} // una nube expulsada primero se expande
   // nube: colapsa solo si la gravedad le gana a la presión (Jeans simplificado)
   if(a.m/a.r>9e-5*(light(a.f)+.01)){a.type='cloud';a.r*=1-Math.min(dt/tff(a),.5);const s={...a,r:0,type:''};s.type=classify(s);if(a.r<=radius(s)){a.type=s.type;a.r=0;a.ej=false;a.nn=null;fin(a);flash(a,50,a.type=='bh'?'#ff9900':COL[a.type]);disk(a)}}
   else a.type='nebula';fin(a)}
- else if(a.type=='star'){a.age+=dt;const T=1e10*a.m**-2.5;if(a.age>T){a.tms=a.age;a.tg=.1*T;a.m0=a.m;a.type=a.m>8?'sgiant':'giant';fin(a);flash(a,40,'#ff8a50')}} // se acaba el hidrógeno del centro: se infla
- else if(a.type=='giant'||a.type=='sgiant'){a.age+=dt;fin(a);if(a.age>a.tms+a.tg)die(a)}}
+ else if(a.type=='star'){a.age+=dt;const T=1e10*a.m**-2.5;burn(a,FUS.star,dt/T);if(a.age>T){a.tms=a.age;a.tg=.1*T;a.m0=a.m;a.type=a.m>8?'sgiant':'giant';fin(a);flash(a,40,'#ff8a50')}} // se acaba el hidrógeno del centro: se infla
+ else if(a.type=='giant'||a.type=='sgiant'){a.age+=dt;burn(a,FUS[a.type],dt/a.tg);fin(a);if(a.age>a.tms+a.tg)die(a)}}
 // Muerte de una estrella: queda el remanente y el resto sale expulsado como una nube (nebulosa planetaria o restos de supernova)
-function die(a){const M=a.m,R0=a.R,sn=M>8,rem=M>20?Math.max(3,.3*M):sn?1.4:Math.min(1.35,.45+.1*M);a.type=M>20?'bh':sn?'ns':'wd';a.m=rem;a.tms=a.tg=undefined;fin(a);
+function die(a){const F={...a.f},M=a.m,R0=a.R,sn=M>8,rem=M>20?Math.max(3,.3*M):sn?1.4:Math.min(1.35,.45+.1*M);a.type=M>20?'bh':sn?'ns':'wd';a.m=rem;a.tms=a.tg=undefined;a.f=a.type=='wd'?{C:.5,O:.5}:{Fe:1};fin(a);
  const ej={x:a.x,y:a.y,z:a.z,vx:a.vx,vy:a.vy,vz:a.vz,m:M-rem,age:0,r:2*R0+1e-3,type:'nebula',ej:true,id:nid++,spin:0,tilt:0,az:0,vexp:sn?1000:4,rmax:Math.max(sn?150000:20000,(M-rem)/4e-5),
   nn:sn?'Restos de supernova':'Nebulosa planetaria',nc:sn?'#ff7a9a':'#5fe0c8',
-  f:fracs(sn?{H:.5,He:.3,O:.1,C:.03,Ne:.02,Si:.025,S:.01,Mg:.01,Fe:.02,Ni:.002,Au:1e-6,Pb:2e-6,U:3e-7}:{H:.55,He:.37,C:.04,N:.015,O:.025})}; // la supernova fabrica elementos pesados
+  f:fracs(sn?{...F,O:(F.O||0)+.05,Si:(F.Si||0)+.02,S:(F.S||0)+.01,Fe:(F.Fe||0)+.02,Ni:(F.Ni||0)+.002,Au:1e-6,Pb:2e-6,U:3e-7}:{...F,C:(F.C||0)+.01,N:(F.N||0)+.005})}; // lo expulsado lleva lo que la estrella fabricó en su vida, y la supernova suma elementos pesados
  fin(ej);bodies.push(ej);flash(a,sn?160:60,sn?'#ffffff':'#5fe0c8')}
 function maxDt(bs){if(W)return W.max_dt(wpack(bs));let m=1e9;for(let i=0;i<bs.length;i++){const a=bs[i];if(a.type=='cloud')m=Math.min(m,.05*tff(a));
  for(let j=i+1;j<bs.length;j++){const b=bs[j],r=Math.max(dist(a,b),a.r||0,b.r||0);if(weak(a,b,r*r))continue;m=Math.min(m,.01*Math.sqrt(r**3/(G*(a.m+b.m))))}}return Math.max(m,1e-12)}
@@ -186,14 +191,18 @@ function roche(){for(const b of[...bodies]){if(b.dead||b.r>0||b.frag||b.type=='b
 // Estelas relativas al cuerpo que orbitan (así se ven elipses y no espirales)
 function trails(){for(const b of bodies){if(b.rail||b.r>0){b.tr=null;continue}const P=dom(b,bodies)?.b,id=P?P.id:0,d=P?rel(b,P):[b.x,b.y,b.z];
  if(!b.tr||b.tp!==id){b.tr=[];b.tp=id}const l=b.tr[b.tr.length-1];if(!l||Math.hypot(d[0]-l[0],d[1]-l[1],d[2]-l[2])*cam.s>2){b.tr.push(d);if(b.tr.length>200)b.tr.shift()}}}
-// Largo del arrastre = distancia al dominante → velocidad de órbita circular; la "inclinación de la órbita" del pincel la saca del plano
-function dragVel(){const p={x:drag.x0,y:drag.y0,z:drag.z,m:0},D=dom(p,bodies);let v=[drag.x1-drag.x0,drag.y1-drag.y0,0],base=[0,0,0];
- if(D){const vc=Math.sqrt(G*D.b.m/D.r);v=v.map(c=>c/D.r*vc);base=[D.b.vx,D.b.vy,D.b.vz];
-  const inc=+oiS.value*Math.PI/180;if(inc){const k=norm(rel(p,D.b)),c=Math.cos(inc),sn=Math.sin(inc),kv=cross(k,v),kd=dotv(k,v);v=v.map((x,i)=>x*c+kv[i]*sn+k[i]*kd*(1-c))}} // gira la velocidad alrededor de la línea a la estrella
+// Dónde cae lo que soltás: donde empezaste a arrastrar o, si arrastraste desde un cuerpo, donde soltás (alrededor de ese cuerpo)
+const dropPos=()=>drag.parent?[drag.parent.x+drag.ox,drag.parent.y+drag.oy,drag.parent.z]:[drag.x0,drag.y0,drag.z];
+// Velocidad: desde un cuerpo, órbita circular alrededor de él; si no, el largo del arrastre comparado con la distancia al dominante (igual = circular).
+// La "inclinación de la órbita" del pincel gira la velocidad alrededor de la línea al cuerpo central y la saca del plano.
+function dragVel(){const q=dropPos(),p={x:q[0],y:q[1],z:q[2],m:0},P=drag.parent,D=P?{b:P,r:dist(p,P)}:dom(p,bodies);let v,base=[0,0,0];
+ if(P){v=norm(cross([0,0,1],rel(p,P))).map(c=>c*Math.sqrt(G*P.m/Math.max(D.r,1e-12)));base=[P.vx,P.vy,P.vz]}
+ else{v=[drag.x1-drag.x0,drag.y1-drag.y0,0];if(D){const vc=Math.sqrt(G*D.b.m/D.r);v=v.map(c=>c/D.r*vc);base=[D.b.vx,D.b.vy,D.b.vz]}}
+ const inc=+oiS.value*Math.PI/180;if(D&&inc){const k=norm(rel(p,D.b)),c=Math.cos(inc),sn=Math.sin(inc),kv=cross(k,v),kd=dotv(k,v);v=v.map((x,i)=>x*c+kv[i]*sn+k[i]*kd*(1-c))}
  return[base[0]+v[0],base[1]+v[1],base[2]+v[2]]}
 // Vista previa: una nube se muestra como el cuerpo en que se va a convertir; la referencia es el cuerpo cercano que más tira (aunque sea más liviano);
 // el paso se achica cerca de ese cuerpo para que las órbitas ovaladas no "salgan disparadas"
-function preview(){const v=dragVel(),p=make(drag.x0,drag.y0,drag.z,v[0],v[1],v[2]);if(!p)return null;if(p.r>0){p.r=0;p.type='';p.type=classify(p);fin(p)}
+function preview(){const v=dragVel(),q=dropPos(),p=make(q[0],q[1],q[2],v[0],v[1],v[2]);if(!p)return null;if(p.r>0){p.r=0;p.type='';p.type=classify(p);fin(p)}
  const bs=bodies.map(b=>({...b}));bs.push(p);let D=null,bv=0;for(const b of bs){if(b===p||b.r>0)continue;const r=dist(b,p),w=b.m/r**3;if(w>bv){bv=w;D={b,r}}}
  const mu=D?G*(D.b.m+p.m):1,T=D?2*Math.PI*Math.sqrt(D.r**3/mu):1,pts=[[p.x,p.y,p.z]];let res=D?(escaping(p,D)?'esc':'ok'):'none',tt=0;
  for(let k=0;k<900&&res!='hit'&&tt<2.2*T&&pts.length<500;k++){const q=D?dist(D.b,p):1,dt=Math.min(T/150,.015*Math.sqrt(q**3/mu));step(bs,dt,false);tt+=dt;pts.push([p.x,p.y,p.z]);
@@ -202,9 +211,10 @@ function preview(){const v=dragVel(),p=make(drag.x0,drag.y0,drag.z,v[0],v[1],v[2
 
 const scr=(x,y)=>[(x-cam.x)*cam.s+cv.clientWidth/2,(y-cam.y)*cam.s+cv.clientHeight/2];
 const ptrs=new Map();let pinch=null;cv.oncontextmenu=e=>e.preventDefault();cv.onpointercancel=e=>{ptrs.delete(e.pointerId);pinch=drag=prev=null};
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptrs.size==2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,s:cam.s,w:wld((a[0]+b[0])/2,(a[1]+b[1])/2)};drag=prev=pan=null;return}if(e.shiftKey||e.button==1){rot={X:e.offsetX,Y:e.offsetY,yaw:view.yaw,p:view.tp};return}const w=wld(e.offsetX,e.offsetY);if(!w)return;if(e.button==2){pan={w};sel=null}else drag={x0:w[0],y0:w[1],x1:w[0],y1:w[1],z:cam.z}};
-cv.onpointermove=e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);if(pinch&&ptrs.size==2){const[a,b]=[...ptrs.values()];cam.s=pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d;zt=null;const w=wld((a[0]+b[0])/2,(a[1]+b[1])/2);if(w&&pinch.w&&!bodies.some(q=>q.id===sel)){cam.x+=pinch.w[0]-w[0];cam.y+=pinch.w[1]-w[1]}return}if(rot){view.yaw=rot.yaw-(e.offsetX-rot.X)*.008;view.tp=view.pitch=Math.min(89.5,Math.max(8,rot.p+(e.offsetY-rot.Y)*.3));return}const w=wld(e.offsetX,e.offsetY);if(!w)return;if(pan){cam.x+=pan.w[0]-w[0];cam.y+=pan.w[1]-w[1]}if(drag)[drag.x1,drag.y1]=w};
-onpointerup=e=>{ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;return}if(drag){const v=dragVel(),b=make(drag.x0,drag.y0,drag.z,v[0],v[1],v[2]);if(b){b.id=nid++;bodies.push(b);demo=false}}drag=pan=prev=rot=null};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptrs.size==2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,s:cam.s,w:wld((a[0]+b[0])/2,(a[1]+b[1])/2)};drag=prev=pan=null;return}if(e.shiftKey||e.button==1){rot={X:e.offsetX,Y:e.offsetY,yaw:view.yaw,p:view.tp};return}if(e.button==0){const pb=pickBody(e.offsetX,e.offsetY);if(pb){drag={parent:pb,ox:0,oy:0,sx:e.offsetX,sy:e.offsetY,moved:false};return}}const w=wld(e.offsetX,e.offsetY);if(!w)return;if(e.button==2){pan={w};sel=null}else drag={x0:w[0],y0:w[1],x1:w[0],y1:w[1],z:cam.z}};
+cv.onpointermove=e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);if(pinch&&ptrs.size==2){const[a,b]=[...ptrs.values()];cam.s=pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d;zt=null;const w=wld((a[0]+b[0])/2,(a[1]+b[1])/2);if(w&&pinch.w&&!bodies.some(q=>q.id===sel)){cam.x+=pinch.w[0]-w[0];cam.y+=pinch.w[1]-w[1]}return}if(rot){view.yaw=rot.yaw-(e.offsetX-rot.X)*.008;view.tp=view.pitch=Math.min(89.5,Math.max(8,rot.p+(e.offsetY-rot.Y)*.3));return}const dp=drag&&drag.parent,w=wld(e.offsetX,e.offsetY,dp?dp.z:cam.z);if(!w)return;if(pan){cam.x+=pan.w[0]-w[0];cam.y+=pan.w[1]-w[1]}if(dp){drag.ox=w[0]-dp.x;drag.oy=w[1]-dp.y;if(Math.hypot(e.offsetX-drag.sx,e.offsetY-drag.sy)>6)drag.moved=true}else if(drag)[drag.x1,drag.y1]=w};
+onpointerup=e=>{ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;return}if(drag){if(drag.parent&&!drag.moved)sel=drag.parent.id; // click en un cuerpo: su ficha
+ else if(!drag.parent||bodies.includes(drag.parent)){const v=dragVel(),q=dropPos(),b=make(q[0],q[1],q[2],v[0],v[1],v[2]);if(b){b.id=nid++;bodies.push(b);demo=false}}}drag=pan=prev=rot=null};
 $('zin').onclick=()=>{cam.s*=1.6;zt=null};$('zout').onclick=()=>{cam.s/=1.6;zt=null};$('vtop').onclick=()=>view.tp=89.5;$('v3d').onclick=()=>view.tp=32;
 $('clr').onclick=()=>{bodies=[];snaps=[];t=0;sel=null;demo=false;lost=0};
 cv.onwheel=e=>{e.preventDefault();const w=wld(e.offsetX,e.offsetY),k=Math.exp(-e.deltaY*.0015);cam.s*=k;zt=null;if(w&&!bodies.some(b=>b.id===sel)){cam.x=w[0]-(w[0]-cam.x)/k;cam.y=w[1]-(w[1]-cam.y)/k}};
@@ -215,7 +225,7 @@ const num=n=>!n?'0':n>=1e4||n<1e-2?n.toExponential(1).replace(/e\+?/,'×10^'):St
 const fM=m=>m>=.08?num(m)+' M☉':m>=.1*MJ?num(m/MJ)+' M♃':num(m/ME)+' M⊕';
 const fD=a=>a<1e-3?num(a*1.496e8)+' km':a<5e3?num(a)+' UA':num(a/LY)+' años luz';
 const fT=y=>y<1/365?num(y*8766)+' h':y<1?num(y*365.25)+' días':num(y)+' años';
-function ui(){const f=fracs(mix),r=dispR();$('qv').textContent='10^'+(+qS.value).toFixed(1)+' átomos'+(Object.keys(f).length?' ≈ '+fM(brushMass(f)):'');
+function ui(){pvDirty=true;const f=fracs(mix),r=dispR();$('qv').textContent='10^'+(+qS.value).toFixed(1)+' átomos'+(Object.keys(f).length?' ≈ '+fM(brushMass(f)):'');
  $('dv').textContent=r?fD(r):'punto → agujero negro';const s=+spS.value,as=Math.abs(s);
  $('sv').textContent=s?(s>0?'↻ ':'↺ ')+as+'%'+(as>80?' → estrella binaria':as>=5?' → disco con planetas':''):'sin giro';const tg=+tiS.value;$('tv').textContent=tg+'°'+(Math.abs(tg-23)<2?' (como la Tierra)':Math.abs(tg-98)<3?' (como Urano)':tg>=175?' (como Venus)':'');const oi=+oiS.value;$('ov').textContent=oi+'°'+(oi==0?' (en el plano)':Math.abs(oi-17)<2?' (como Plutón)':oi>90?' (retrógrada)':'');$('wv').textContent=fT(10**+wS.value)+' por segundo'}
 [qS,dS,wS,spS,tiS,oiS].forEach(s=>s.oninput=ui);wS.addEventListener('input',()=>$('auto').checked=false);
@@ -245,6 +255,7 @@ function showInfo(){const b=bodies.find(o=>o.id===sel),el=$('info');if(!b){el.hi
  const D=dom(b,bodies);if(D&&!escaping(b,D)){const k=kep(b,D.b);rows.push(['Órbita','alrededor de '+nameOf(D.b)]);if(k)rows.push(['Distancia media',fD(k.a)],['Año',fT(k.T)],['Excentricidad',k.e.toFixed(2)]);const inc=Math.round(Math.acos(Math.max(-1,Math.min(1,orbNormal(b,D.b)[2])))*180/Math.PI);rows.push(['Inclinación de la órbita',inc+'°'+(inc>90?' (retrógrada)':'')])}
  else if(solid&&!isStar(b)&&!rem)rows.push(['Órbita','errante']);
  if(isStar(b)){rows.push(['Superficie',(b.type=='star'?Math.round(5778*b.m**.505):3500).toLocaleString('es')+' K']);
+  rows.push(['Fusiona',b.type=='star'?'hidrógeno → helio':b.type=='giant'?'helio → carbono y oxígeno':'helio, carbono, oxígeno y silicio, hasta hierro']);
   if(b.type=='star'){const life=1e10*b.m**-2.5;rows.push(['Vida',Math.min(99,b.age/life*100).toFixed(0)+'% · le quedan '+fT(Math.max(0,life-b.age))])}else rows.push(['Etapa','la última: está por morir'])}
  else if(solid&&!rem){const F=flux(b);if(F>0)rows.push(['Temperatura',Math.round(255*F**.25-273)+' °C sin efecto invernadero'])}
  if(solid&&b.type!='bh')rows.push(['Inclinación del eje',Math.round((b.tilt||0)*180/Math.PI)+'°']);
@@ -333,7 +344,11 @@ function line(pts,col,op){let L=pool[pli++];if(!L){const g=new THREE.BufferGeome
  a.needsUpdate=true;L.geometry.setDrawRange(0,n);L.material.color.set(col);L.material.opacity=op;L.visible=true}
 // Del puntero al plano de las órbitas
 const ray=new THREE.Raycaster(),PL=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
-function wld(X,Y){ray.setFromCamera({x:X/cv.clientWidth*2-1,y:1-Y/cv.clientHeight*2},cam3);return ray.ray.intersectPlane(PL,hit)?[hit.x/cam.s+cam.x,hit.z/cam.s+cam.y]:null}
+function wld(X,Y,zw=cam.z){ray.setFromCamera({x:X/cv.clientWidth*2-1,y:1-Y/cv.clientHeight*2},cam3);PL.constant=-(zw-cam.z)*cam.s;return ray.ray.intersectPlane(PL,hit)?[hit.x/cam.s+cam.x,hit.z/cam.s+cam.y]:null}
+// Qué cuerpo hay bajo el puntero (en pantalla), para arrastrar desde él o abrir su ficha
+const V3=new THREE.Vector3();
+function pickBody(X,Y){let best=null,bd=1e9;for(const b of bodies){if(b.r>0)continue;V3.set((b.x-cam.x)*cam.s,(b.z-cam.z)*cam.s,(b.y-cam.y)*cam.s).project(cam3);if(V3.z>1)continue;
+ const d=Math.hypot((V3.x+1)/2*cv.clientWidth-X,(1-V3.y)/2*cv.clientHeight-Y),lim=Math.max(14,Math.max(b.R*cam.s,isStar(b)?4:2.5)+8);if(d<lim&&d<bd){bd=d;best=b}}return best}
 function render(rdt){const H=cv.clientHeight,s=cam.s,P3=o=>[(o.x-cam.x)*s,((o.z||0)-cam.z)*s,(o.y-cam.y)*s];
  const tq=texQ.shift();if(tq&&!tq.m.userData.dead){tq.m.map=texFor(tq.b);tq.m.color.set(0xffffff);tq.m.needsUpdate=true}
  view.pitch+=(view.tp-view.pitch)*.12;const D=H/(2*Math.tan(Math.PI/8)),p=view.pitch*Math.PI/180;
@@ -353,7 +368,7 @@ function render(rdt){const H=cv.clientHeight,s=cam.s,P3=o=>[(o.x-cam.x)*s,((o.z|
   else if(b.tr&&b.tr.length>1){const Q=b.tp&&bodies.find(o=>o.id===b.tp),ox=Q?Q.x:0,oy=Q?Q.y:0,oz=Q?Q.z:0;line([...b.tr.map(([x,y,z])=>[ox+x,oy+y,oz+z]),[b.x,b.y,b.z]],c,.35)}}
  if($('hz').checked)for(const q of bodies)if(q.type=='star'){const L=lum(q);for(const fx of [1.1,.36]){const rr=Math.sqrt(L/fx);if(rr*s<6||rr*s>2e4)continue;const pts=[];for(let i=0;i<=64;i++){const a=i/32*Math.PI;pts.push([q.x+rr*Math.cos(a),q.y+rr*Math.sin(a),q.z])}line(pts,'#4ade80',.22)}}
  const sb=bodies.find(b=>b.id===sel);if(sb){const r=(Math.max(sb.R*s,3)+6)/s,pts=[];for(let i=0;i<=48;i++){const a=i/24*Math.PI;pts.push([sb.x+r*Math.cos(a),sb.y+r*Math.sin(a),sb.z])}line(pts,'#ffffff',.8)}
- if(drag){line([[drag.x0,drag.y0,drag.z],[drag.x1,drag.y1,drag.z]],'#ffffff',.4);if(prev)line(prev.pts,{ok:'#55ff77',hit:'#ff5555',esc:'#888888',none:'#ffffff'}[prev.res],.9)}
+ if(drag){const P=drag.parent;if(P){if(drag.moved){const r=Math.hypot(drag.ox,drag.oy),pts=[];line([[P.x,P.y,P.z],dropPos()],'#ffffff',.45);for(let i=0;i<=64;i++){const a=i/32*Math.PI;pts.push([P.x+r*Math.cos(a),P.y+r*Math.sin(a),P.z])}line(pts,'#ffffff',.15)}}else line([[drag.x0,drag.y0,drag.z],[drag.x1,drag.y1,drag.z]],'#ffffff',.4);if(prev)line(prev.pts,{ok:'#55ff77',hit:'#ff5555',esc:'#888888',none:'#ffffff'}[prev.res],.9)}
  for(let i=pli;i<pool.length;i++)pool[i].visible=false;
  const now=performance.now();
  for(const f of flashes){const g=(now-f.t0)/1200;if(g>=1){if(f.sp){scene.remove(f.sp);f.sp.material.dispose()}continue}if(!f.sp){f.sp=sprite(f.c,1);scene.add(f.sp)}
@@ -376,6 +391,28 @@ function keyMove(rdt){if(!keys.size)return;const k=c=>keys.has(c)?1:0,f=k('KeyW'
  if(f||rt){sel=null;const v=.8*cv.clientWidth/cam.s*rdt*boost,y=view.yaw;cam.x+=(rt*Math.cos(y)-f*Math.sin(y))*v;cam.y+=(-rt*Math.sin(y)-f*Math.cos(y))*v}
  const yr=k('KeyE')-k('KeyQ');if(yr)view.yaw+=yr*1.5*rdt*boost;
  const z=k('Equal')+k('NumpadAdd')-k('Minus')-k('NumpadSubtract');if(z){cam.s*=Math.exp(z*1.5*rdt*boost);zt=null}}
+// Vista previa del pincel: cómo va a ser lo que soltás (dibujo que gira con su eje, tipo, masa, tamaño y qué le va a pasar)
+let pvT=0,pvPh=0,pvB=null,pvSrc=null;const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+function pvBuild(){pvDirty=false;const b=make(0,0,0,0,0,0);if(!b){pvB=null;$('pvt').innerHTML='<small>Elegí elementos en la tabla para el pincel</small>';return}
+ let fb=b,extra='';if(b.r>0){fb={...b,r:0,type:''};fb.type=classify(fb);fin(fb);extra=b.m/b.r>9e-5*(light(b.f)+.01)?`Nube de ${fD(b.r)} que colapsa en unos ${fT(tff(b))}`:`Nube de ${fD(b.r)}: no colapsa sola, queda como nebulosa`}
+ fb.id=7;pvB=fb;pvSrc=null;if(PLAN.includes(fb.type)||isStar(fb)){const c=texFor(fb).image;pvSrc=c.getContext('2d').getImageData(0,0,c.width,c.height)}
+ const life=fb.type=='star'?`Vive ${fT(1e10*fb.m**-2.5)} y termina como ${fb.m>20?'agujero negro':fb.m>8?'estrella de neutrones':'enana blanca'}`:'';
+ const top=Object.entries(b.f).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k,v])=>k+' '+Math.round(v*100)+'%').join(' · ');
+ $('pvt').innerHTML=`<b>${NAMES[fb.type]}</b><br>${fM(fb.m)} · radio ${fD(fb.R)}<br><small>${[extra,life,top].filter(Boolean).join('<br>')}</small>`}
+function pvDraw(){const c=$('pv'),g=c.getContext('2d'),N=c.width,h=N/2,b=pvB;g.clearRect(0,0,N,N);if(!b)return;
+ if(b.type=='bh'){g.strokeStyle='#ff9933';g.lineWidth=4;g.beginPath();g.ellipse(h,h,h*.85,h*.22,-.25,0,7);g.stroke();g.fillStyle='#000';g.beginPath();g.arc(h,h,h*.32,0,7);g.fill();g.strokeStyle='#ffd9a0';g.lineWidth=1;g.beginPath();g.arc(h,h,h*.34,0,7);g.stroke();return}
+ const star=isStar(b)||b.type=='wd'||b.type=='ns',rad=h*(star?.5:.66),col=isStar(b)?sc(b):hx(COL[b.type]);
+ if(star){const gr=g.createRadialGradient(h,h,rad*.8,h,h,h);gr.addColorStop(0,`rgba(${col},.55)`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(0,0,N,N)}
+ const img=g.getImageData(0,0,N,N),d=img.data,src=pvSrc,ct=Math.cos(b.tilt||0),st=Math.sin(b.tilt||0);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const nx=(i-h)/rad,ny=(j-h)/rad,r2=nx*nx+ny*ny;if(r2>1)continue;const nz=Math.sqrt(1-r2),x=nx*ct-ny*st,y=nx*st+ny*ct,o=(j*N+i)*4;let q=col;
+  if(src){const u=((Math.atan2(x,nz)+pvPh)/(2*Math.PI)%1+1)%1,v=Math.asin(Math.max(-1,Math.min(1,y)))/Math.PI+.5,k=(Math.min(src.height-1,Math.floor(v*src.height))*src.width+Math.min(src.width-1,Math.floor(u*src.width)))*4;q=[src.data[k],src.data[k+1],src.data[k+2]]}
+  const sh=star?1:.1+.9*Math.max(0,-.55*nx-.45*ny+.7*nz);d[o]=q[0]*sh;d[o+1]=q[1]*sh;d[o+2]=q[2]*sh;d[o+3]=255}
+ g.putImageData(img,0,0)}
+// Mientras arrastrás desde un cuerpo: distancia, duración del año y si la órbita es posible
+function orbitHint(){const el=$('pvo');let h='Arrastrá desde un planeta o una estrella para soltar en órbita alrededor de él.';
+ if(drag&&drag.parent){const P=drag.parent;if(!drag.moved)h='Arrastrá hacia afuera para elegir la distancia de la órbita.';else{const r=Math.hypot(drag.ox,drag.oy),m=pvB?pvB.m:0,T=2*Math.PI*Math.sqrt(r**3/(G*(P.m+m))),DP=dom(P,bodies),rH=DP?DP.r*Math.cbrt(P.m/(3*DP.b.m)):1e99,ro=pvB&&P.m>10*m?2.44*pvB.R*Math.cbrt(P.m/m):0;
+  h=`Orbita a ${nameOf(P)} a ${fD(r)} · año ${fT(T)}`+(r<ro?' · <span style="color:#ff5555">demasiado cerca: se rompe (límite de Roche)</span>':r>.5*rH?' · <span style="color:#ffb347">muy lejos: no la puede retener</span>':'')}}
+ if(el._h!==h){el._h=h;el.innerHTML=h}}
 let simLag=false;
 let last=performance.now(),snapT=0,listT=1,errG=0;
 function loop(now){const rdt=Math.min((now-last)/1e3,.1);last=now;
@@ -383,9 +420,9 @@ function loop(now){const rdt=Math.min((now-last)/1e3,.1);last=now;
  if(!paused&&bodies.length){frame(warp*rdt);trails();
   if((snapT+=rdt)>.2){snapT=0;snaps.push({t,lost,b:bodies.map(b=>({...b}))});if(snaps.length>150)snaps.shift()}}
  keyMove(rdt);const fb=bodies.find(b=>b.id===sel);if(fb){cam.x=fb.x;cam.y=fb.y;cam.z=fb.z}else cam.z*=.95;if(zt){cam.s*=(zt/cam.s)**.12;if(Math.abs(Math.log(zt/cam.s))<.01)zt=null}
- if(drag)prev=preview();
+ prev=drag&&(!drag.parent||drag.moved)?preview():null;orbitHint();if(pvDirty)pvBuild();if((pvT+=rdt)>.08){pvT=0;pvPh+=.06;pvDraw()}
  if((listT+=rdt)>.3){listT=0;prune();errG=showList();showInfo()}
- $('hud').innerHTML=`${demo?'<span style="color:#ffd36b">Sistema de ejemplo</span> · tocá «Vaciar espacio» para empezar de cero<br>':''}t = ${fT(t)} · 100 px = ${fD(100/cam.s)} · errantes: ${errG}${lost?' · se fueron: '+lost:''} · habitables: ${habN}${simLag?' · <span style="color:#ffb347">simulación al límite: el tiempo va más lento</span>':''} · física: ${W?'Rust/WebAssembly':'JavaScript'}<br>Tipo Sol con giro = sistema solar · arrastrá para lanzar (arrastre largo como la distancia = órbita circular) · WASD o flechas: moverse · Q/E: girar · rueda o +/−: zoom · click derecho: arrastrar el mapa · Shift + arrastrar: girar · click en la lista: seguir (otra vez: acercar)<br><span style="color:#55ff77">verde</span> estable · <span style="color:#ff5555">rojo</span> choca · <span style="color:#888">gris</span> se escapa`;
+ $('hud').innerHTML=`${demo?'<span style="color:#ffd36b">Sistema de ejemplo</span> · tocá «Vaciar espacio» para empezar de cero<br>':''}t = ${fT(t)} · 100 px = ${fD(100/cam.s)} · errantes: ${errG}${lost?' · se fueron: '+lost:''} · habitables: ${habN}${simLag?' · <span style="color:#ffb347">simulación al límite: el tiempo va más lento</span>':''} · física: ${W?'Rust/WebAssembly':'JavaScript'}<br>Tipo Sol con giro = sistema solar · arrastrá para lanzar (arrastre largo como la distancia = órbita circular) · WASD o flechas: moverse · Q/E: girar · rueda o +/−: zoom · click derecho: arrastrar el mapa · Shift + arrastrar: girar · click en un cuerpo o en la lista: su ficha (otra vez en la lista: acercar) · arrastrá desde un cuerpo: órbita alrededor de él<br><span style="color:#55ff77">verde</span> estable · <span style="color:#ff5555">rojo</span> choca · <span style="color:#888">gris</span> se escapa`;
  render(rdt);fa=fa*.95+rdt*50;if((prT+=rdt)>1){prT=0;if(fa>24&&pr>.6){pr=Math.max(.6,pr-.2);rs()}else if(fa<15&&pr<PRmax){pr=Math.min(PRmax,pr+.1);rs()}}requestAnimationFrame(loop)}
 let PRmax=Math.min(devicePixelRatio,1.5),pr=PRmax,fa=16,prT=0;
 const rs=()=>{R3.setPixelRatio(pr);R3.setSize(cv.clientWidth,cv.clientHeight,false);cam3.aspect=cv.clientWidth/cv.clientHeight;cam3.updateProjectionMatrix()};onresize=rs;rs();

@@ -8,12 +8,15 @@ Simulador para crear sistemas solares soltando elementos de la tabla periódica 
 
 1. Armá la mezcla en el **pincel**: hacé click en elementos de la tabla periódica, o usá los presets "Tipo Sol" y "Tipo Tierra".
 2. Elegí la **cantidad** (en átomos), la **dispersión** (de un punto a una nube de años luz), el **giro**, la **inclinación del eje** y la **inclinación de la órbita** (para lanzar fuera del plano).
-3. **Arrastrá** en el espacio para soltar y lanzar. La línea muestra la órbita: verde si queda estable, roja si choca y gris si se escapa.
-4. Hacé click en un objeto de la lista para ver su **ficha**. Desde ahí podés agregarle lunas a un planeta, o un planeta en la zona habitable de una estrella.
+3. Mirá la **vista previa** del pincel: cómo va a ser lo que soltás y qué le va a pasar.
+4. **Arrastrá** en el espacio para soltar y lanzar, o arrastrá desde un planeta o una estrella para dejarlo en órbita alrededor de ese cuerpo. La línea muestra la órbita: verde si queda estable, roja si choca y gris si se escapa.
+5. Hacé click en un objeto (en el espacio o en la lista) para ver su **ficha**. Desde ahí podés agregarle lunas a un planeta, o un planeta en la zona habitable de una estrella.
 
 | Control | Qué hace |
 |---|---|
 | Arrastrar | Soltar y lanzar lo que tenés en el pincel |
+| Arrastrar desde un planeta o estrella | Soltar en órbita circular alrededor de ese cuerpo, a la distancia que elijas |
+| Click en un cuerpo | Ver su ficha y seguirlo con la cámara |
 | W A S D o flechas | Moverte por el mapa |
 | Q / E | Girar la cámara |
 | Rueda, + / − | Zoom |
@@ -26,6 +29,7 @@ Simulador para crear sistemas solares soltando elementos de la tabla periódica 
 - **Gravedad newtoniana** entre todos los cuerpos, con paso de tiempo adaptativo. Las órbitas demasiado rápidas para verlas pasan a moverse "sobre rieles" con la fórmula exacta de Kepler.
 - **Nubes** que colapsan solo si la gravedad le gana a la presión del gas (criterio de Jeans). Si giran, dejan un disco con planetas: rocosos cerca de la estrella y gaseosos más allá de la línea de nieve. Con mucho giro, se parten en una estrella binaria.
 - **Qué nace según la masa y la composición:** planetas rocosos, gigantes gaseosos, enanas marrones, estrellas y agujeros negros. Los elementos pesados nunca se encienden como estrella.
+- **Composición que cambia:** las estrellas convierten hidrógeno en helio; las gigantes, helio en carbono y oxígeno; las supergigantes llegan hasta el hierro. Lo que expulsan al morir lleva lo que fabricaron.
 - **Evolución estelar:** gigante roja que se traga los planetas cercanos, nebulosa planetaria con enana blanca, o supernova que deja una estrella de neutrones o un agujero negro y una nube con hierro, silicio y oro.
 - **Límite de Roche:** lo que se acerca demasiado a un cuerpo mucho más masivo se rompe en un anillo de escombros.
 - **Zona habitable:** dónde un planeta rocoso podría tener agua líquida.
