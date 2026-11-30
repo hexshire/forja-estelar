@@ -158,6 +158,17 @@ function prop(k,dt){const M=(k.M+k.n*dt)%(2*Math.PI);let E=k.e>.8?Math.PI:M;for(
  const nu=2*Math.atan2(Math.sqrt(1+k.e)*Math.sin(E/2),Math.sqrt(1-k.e)*Math.cos(E/2)),p=k.a*(1-k.e**2),r=p/(1+k.e*Math.cos(nu)),q=Math.sqrt(k.mu/p),c=Math.cos(nu),sn=Math.sin(nu);
  return[0,1,2].map(i=>r*(c*k.P[i]+sn*k.Q[i])).concat([0,1,2].map(i=>q*(-sn*k.P[i]+(k.e+c)*k.Q[i])))}
 let flashes=[];const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,flash=(p,s,c)=>RM||flashes.push({x:p.x,y:p.y,z:p.z||0,s,c,t0:performance.now()});
+// Evaporación: un planeta demasiado caliente pierde masa, más rápido cuanto más calor (se duplica el calor y tarda 256 veces menos).
+// Los gaseosos pierden primero el hidrógeno y el helio, y pueden quedar como núcleo rocoso. Lo que queda casi sin masa desaparece.
+let evap=0;const EVT={rocky:2500,dense:2500,debris:2500,gas:2000,brown:2000},tempK=b=>255*flux(b)**.25; // umbral en kelvin y temperatura de equilibrio
+function evaporate(dt){if(!(dt>0))return;for(const b of bodies){const T0=EVT[b.type];b.evap=null;if(!T0||b.r>0)continue;let F=0,src=null,fm=0;
+  for(const q of bodies){const L=lum(q);if(L&&q!==b){const d=dist(q,b),fq=L/(d*d);F+=fq;if(fq>fm){fm=fq;src=q}}}
+  const T=255*F**.25;if(T<T0)continue;const tau=1e6*(T0/T)**8,loss=b.m*(1-Math.exp(-dt/tau)),mk={};for(const k in b.f)mk[k]=b.f[k]*b.m;let rest=loss;
+  if(b.type=='gas'||b.type=='brown'){const lm=(mk.H||0)+(mk.He||0),take=Math.min(rest,lm);if(lm>0)for(const k of['H','He'])if(mk[k])mk[k]=Math.max(0,mk[k]-take*mk[k]/lm);rest-=take}
+  if(rest>0){let tot=0;for(const k in mk)tot+=mk[k];for(const k in mk)mk[k]=Math.max(0,mk[k]-rest*mk[k]/tot)}
+  b.m-=loss;if(b.m<3e-13){b.dead=true;evap++;flash(b,30,'#ffb36b');if(sel===b.id)sel=null;continue}
+  b.f=fracs(mk);b.type=classify(b);fin(b);b.evap={tau,T,d:norm(rel(b,src))}}
+ bodies=bodies.filter(b=>!b.dead)}
 function frame(dtF){const rl=[];
  for(const b of [...bodies].sort((a,b)=>b.m-a.m)){const was=b.rail;b.rail=false;if(b.r>0)continue;const D=dom(b,bodies);if(!D)continue;const k=kep(b,D.b);
   if(k&&k.T<(was?60:30)*dtF&&k.a*(1-k.e)>D.b.R+b.R){b.rail=true;b.rp=D.b.id;rl.push({b,P:D.b,k})}}
@@ -168,7 +179,7 @@ function frame(dtF){const rl=[];
  simLag=rem>dtF*.02;
  const adv=dtF-rem;
  for(const{b,P,k}of rl){if(P.dead){b.rail=false;continue}const[x,y,z,vx,vy,vz]=prop(k,adv);b.x=P.x+x;b.y=P.y+y;b.z=P.z+z;b.vx=P.vx+vx;b.vy=P.vy+vy;b.vz=P.vz+vz;evolve(b,adv)}
- collide(bodies);bodies=bodies.filter(b=>!b.dead);roche();t+=adv}
+ collide(bodies);bodies=bodies.filter(b=>!b.dead);roche();evaporate(adv);t+=adv}
 // Disco: una nube que gira deja material en órbita al colapsar (planetas o lunas); con mucho giro se parte en una binaria
 function orbit(c,r,m,f,sg,th=Math.random()*2*Math.PI,n=[0,0,1]){const v=Math.sqrt(G*(c.m+m)/r),[u,w]=basis(n),C=Math.cos(th),S=Math.sin(th),P=i=>r*(C*u[i]+S*w[i]),V=i=>sg*v*(-S*u[i]+C*w[i]);
  const b={x:c.x+P(0),y:c.y+P(1),z:c.z+P(2),vx:c.vx+V(0),vy:c.vy+V(1),vz:c.vz+V(2),born:performance.now(),m,f,age:0,r:0,type:'',id:nid++,spin:sg,tilt:Math.random()*.45,az:Math.random()*6.28};b.type=classify(b);fin(b);bodies.push(b);return b}
@@ -216,7 +227,7 @@ cv.onpointermove=e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.offsetX,e.
 onpointerup=e=>{ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;return}if(drag){if(drag.parent&&!drag.moved)sel=drag.parent.id; // click en un cuerpo: su ficha
  else if(!drag.parent||bodies.includes(drag.parent)){const v=dragVel(),q=dropPos(),b=make(q[0],q[1],q[2],v[0],v[1],v[2]);if(b){b.id=nid++;bodies.push(b);demo=false}}}drag=pan=prev=rot=null};
 $('zin').onclick=()=>{cam.s*=1.6;zt=null};$('zout').onclick=()=>{cam.s/=1.6;zt=null};$('vtop').onclick=()=>view.tp=89.5;$('v3d').onclick=()=>view.tp=32;
-$('clr').onclick=()=>{bodies=[];snaps=[];t=0;sel=null;demo=false;lost=0};
+$('clr').onclick=()=>{bodies=[];snaps=[];t=0;sel=null;demo=false;lost=0;evap=0};
 cv.onwheel=e=>{e.preventDefault();const w=wld(e.offsetX,e.offsetY),k=Math.exp(-e.deltaY*.0015);cam.s*=k;zt=null;if(w&&!bodies.some(b=>b.id===sel)){cam.x=w[0]-(w[0]-cam.x)/k;cam.y=w[1]-(w[1]-cam.y)/k}};
 $('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Seguir':'⏸ Pausa'};
 $('rew').onclick=()=>{if(!snaps.length)return;const k=Math.max(0,snaps.length-25),s=snaps[k];snaps.length=k;t=s.t;lost=s.lost||0;bodies=s.b.map(b=>({...b,tr:null}))};
@@ -257,7 +268,8 @@ function showInfo(){const b=bodies.find(o=>o.id===sel),el=$('info');if(!b){el.hi
  if(isStar(b)){rows.push(['Superficie',(b.type=='star'?Math.round(5778*b.m**.505):3500).toLocaleString('es')+' K']);
   rows.push(['Fusiona',b.type=='star'?'hidrógeno → helio':b.type=='giant'?'helio → carbono y oxígeno':'helio, carbono, oxígeno y silicio, hasta hierro']);
   if(b.type=='star'){const life=1e10*b.m**-2.5;rows.push(['Vida',Math.min(99,b.age/life*100).toFixed(0)+'% · le quedan '+fT(Math.max(0,life-b.age))])}else rows.push(['Etapa','la última: está por morir'])}
- else if(solid&&!rem){const F=flux(b);if(F>0)rows.push(['Temperatura',Math.round(255*F**.25-273)+' °C sin efecto invernadero'])}
+ else if(solid&&!rem){const F=flux(b);if(F>0)rows.push(['Temperatura',Math.round(255*F**.25-273)+' °C sin efecto invernadero']);if((b.type=='rocky'||b.type=='dense')&&255*F**.25>1500)rows.push(['Superficie','fundida: es un planeta de lava']);
+  if(b.evap)rows.push(['Evaporación','<span style="color:#ffb36b">pierde '+num(100*(1-Math.exp(-1/b.evap.tau)))+'% de su masa por año · desaparece en unos '+fT(b.evap.tau*Math.log(b.m/3e-13))+'</span>'])}
  if(solid&&b.type!='bh')rows.push(['Inclinación del eje',Math.round((b.tilt||0)*180/Math.PI)+'°']);
  const h=habit(b);if(h)rows.push(['Agua líquida',h=='habitable'?'<span style="color:#4ade80">posible: está en la zona habitable</span>':'no: '+h]);
  const act=solid&&['rocky','dense','gas','brown'].includes(b.type)?'<button id="iadd">Agregar luna</button>':b.type=='star'?'<button id="iadd">Agregar planeta en la zona habitable</button>':'';
@@ -265,9 +277,9 @@ function showInfo(){const b=bodies.find(o=>o.id===sel),el=$('info');if(!b){el.hi
  $('ix').onpointerdown=()=>{sel=null;showInfo()}}
 function showList(){let err=0,hab=0;const nm=nameOf;
  const deb=bodies.filter(b=>b.type=='debris').length;
- $('list').innerHTML=(lost?`<small>Se perdieron en el espacio: ${lost}</small><br>`:'')+(deb?`<small>Escombros en anillos: ${deb}</small>`:'')+[...bodies].filter(b=>b.type!='debris').sort((a,b)=>b.m-a.m).map(b=>{const D=dom(b,bodies);let o='';
+ $('list').innerHTML=(evap?`<small>Se evaporaron: ${evap}</small><br>`:'')+(lost?`<small>Se perdieron en el espacio: ${lost}</small><br>`:'')+(deb?`<small>Escombros en anillos: ${deb}</small>`:'')+[...bodies].filter(b=>b.type!='debris').sort((a,b)=>b.m-a.m).map(b=>{const D=dom(b,bodies);let o='';
   if(D&&!escaping(b,D))o='orbita '+nm(D.b);else if(!['star','giant','sgiant','bh','ns','wd','cloud','nebula'].includes(b.type)){o='errante';err++}
-  if(b.type=='star')o=(o?o+' · ':'')+'vida '+Math.min(99,b.age/(1e10*b.m**-2.5)*100).toFixed(0)+'%';else if(b.tms)o=(o?o+' · ':'')+'última etapa';if(habit(b)=='habitable'){o=(o?o+' · ':'')+'<span style="color:#4ade80">habitable</span>';hab++}
+  if(b.type=='star')o=(o?o+' · ':'')+'vida '+Math.min(99,b.age/(1e10*b.m**-2.5)*100).toFixed(0)+'%';else if(b.tms)o=(o?o+' · ':'')+'última etapa';if(habit(b)=='habitable'){o=(o?o+' · ':'')+'<span style="color:#4ade80">habitable</span>';hab++}if(b.evap)o=(o?o+' · ':'')+'<span style="color:#ffb36b">evaporándose</span>';
   return`<div class="row${b.id===sel?' sel':''}" data-id="${b.id}"><span><span style="color:${b.type=='bh'?'#ff9900':COL[b.type]}">●</span> ${nm(b)}<br><small>${o}</small></span><small>${fM(b.m)}</small></div>`}).join('')||'<small>Todavía no hay nada</small>';
  $('list').querySelectorAll('.row').forEach(r=>r.onmousedown=()=>{const id=+r.dataset.id;if(sel===id){const b=bodies.find(o=>o.id===id);if(b)zt=cv.clientHeight*.22/Math.max(b.R,1e-12)}sel=id});habN=hab;return err}
 
@@ -366,6 +378,7 @@ function render(rdt){const H=cv.clientHeight,s=cam.s,P3=o=>[(o.x-cam.x)*s,((o.z|
  for(const b of bodies){const c=b.type=='bh'?'#ff9900':COL[b.type];
   if(b.rail){const Q=bodies.find(o=>o.id===b.rp),k=Q&&kep(b,Q);if(!k)continue;const pp=k.a*(1-k.e**2),pts=[];for(let i=0;i<=64;i++){const nu=i/32*Math.PI,r=pp/(1+k.e*Math.cos(nu)),cn=Math.cos(nu),sn=Math.sin(nu);pts.push([0,1,2].map(j=>[Q.x,Q.y,Q.z][j]+r*(cn*k.P[j]+sn*k.Q[j])))}line(pts,c,.35)}
   else if(b.tr&&b.tr.length>1){const Q=b.tp&&bodies.find(o=>o.id===b.tp),ox=Q?Q.x:0,oy=Q?Q.y:0,oz=Q?Q.z:0;line([...b.tr.map(([x,y,z])=>[ox+x,oy+y,oz+z]),[b.x,b.y,b.z]],c,.35)}}
+ for(const b of bodies)if(b.evap){const len=Math.max(16,Math.max(b.R*s,2.5)*7)/s,d=b.evap.d;line([[b.x,b.y,b.z],[b.x+d[0]*len,b.y+d[1]*len,b.z+d[2]*len]],'#ffb36b',.7)} // cola de lo que se evapora, lejos de la estrella
  if($('hz').checked)for(const q of bodies)if(q.type=='star'){const L=lum(q);for(const fx of [1.1,.36]){const rr=Math.sqrt(L/fx);if(rr*s<6||rr*s>2e4)continue;const pts=[];for(let i=0;i<=64;i++){const a=i/32*Math.PI;pts.push([q.x+rr*Math.cos(a),q.y+rr*Math.sin(a),q.z])}line(pts,'#4ade80',.22)}}
  const sb=bodies.find(b=>b.id===sel);if(sb){const r=(Math.max(sb.R*s,3)+6)/s,pts=[];for(let i=0;i<=48;i++){const a=i/24*Math.PI;pts.push([sb.x+r*Math.cos(a),sb.y+r*Math.sin(a),sb.z])}line(pts,'#ffffff',.8)}
  if(drag){const P=drag.parent;if(P){if(drag.moved){const r=Math.hypot(drag.ox,drag.oy),pts=[];line([[P.x,P.y,P.z],dropPos()],'#ffffff',.45);for(let i=0;i<=64;i++){const a=i/32*Math.PI;pts.push([P.x+r*Math.cos(a),P.y+r*Math.sin(a),P.z])}line(pts,'#ffffff',.15)}}else line([[drag.x0,drag.y0,drag.z],[drag.x1,drag.y1,drag.z]],'#ffffff',.4);if(prev)line(prev.pts,{ok:'#55ff77',hit:'#ff5555',esc:'#888888',none:'#ffffff'}[prev.res],.9)}
@@ -409,9 +422,10 @@ function pvDraw(){const c=$('pv'),g=c.getContext('2d'),N=c.width,h=N/2,b=pvB;g.c
   const sh=star?1:.1+.9*Math.max(0,-.55*nx-.45*ny+.7*nz);d[o]=q[0]*sh;d[o+1]=q[1]*sh;d[o+2]=q[2]*sh;d[o+3]=255}
  g.putImageData(img,0,0)}
 // Mientras arrastrás desde un cuerpo: distancia, duración del año y si la órbita es posible
-function orbitHint(){const el=$('pvo');let h='Arrastrá desde un planeta o una estrella para soltar en órbita alrededor de él.';
+function orbitHint(){const el=$('pvo'),heat=()=>{const q=dropPos(),T=tempK({x:q[0],y:q[1],z:q[2]});if(!pvB||!(T>0))return'';const T0=EVT[pvB.type]; // temperatura donde vas a soltar
+  return` · ahí hace ${Math.round(T-273).toLocaleString('es')} °C`+(T0&&T>T0?' · <span style="color:#ffb36b">muy caliente: se va a evaporar</span>':'')};let h='Arrastrá desde un planeta o una estrella para soltar en órbita alrededor de él.';
  if(drag&&drag.parent){const P=drag.parent;if(!drag.moved)h='Arrastrá hacia afuera para elegir la distancia de la órbita.';else{const r=Math.hypot(drag.ox,drag.oy),m=pvB?pvB.m:0,T=2*Math.PI*Math.sqrt(r**3/(G*(P.m+m))),DP=dom(P,bodies),rH=DP?DP.r*Math.cbrt(P.m/(3*DP.b.m)):1e99,ro=pvB&&P.m>10*m?2.44*pvB.R*Math.cbrt(P.m/m):0;
-  h=`Orbita a ${nameOf(P)} a ${fD(r)} · año ${fT(T)}`+(r<ro?' · <span style="color:#ff5555">demasiado cerca: se rompe (límite de Roche)</span>':r>.5*rH?' · <span style="color:#ffb347">muy lejos: no la puede retener</span>':'')}}
+  h=`Orbita a ${nameOf(P)} a ${fD(r)} · año ${fT(T)}`+(r<ro?' · <span style="color:#ff5555">demasiado cerca: se rompe (límite de Roche)</span>':r>.5*rH?' · <span style="color:#ffb347">muy lejos: no la puede retener</span>':'')+heat()}}else if(drag)h=heat().replace(/^ · /,'')||h;
  if(el._h!==h){el._h=h;el.innerHTML=h}}
 let simLag=false;
 let last=performance.now(),snapT=0,listT=1,errG=0;

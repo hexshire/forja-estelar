@@ -31,6 +31,7 @@ Simulador para crear sistemas solares soltando elementos de la tabla periódica 
 - **Qué nace según la masa y la composición:** planetas rocosos, gigantes gaseosos, enanas marrones, estrellas y agujeros negros. Los elementos pesados nunca se encienden como estrella.
 - **Composición que cambia:** las estrellas convierten hidrógeno en helio; las gigantes, helio en carbono y oxígeno; las supergigantes llegan hasta el hierro. Lo que expulsan al morir lleva lo que fabricaron.
 - **Evolución estelar:** gigante roja que se traga los planetas cercanos, nebulosa planetaria con enana blanca, o supernova que deja una estrella de neutrones o un agujero negro y una nube con hierro, silicio y oro.
+- **Evaporación:** un planeta demasiado caliente pierde masa, más rápido cuanto más calor. Los rocosos primero se funden (planetas de lava); los gaseosos pierden primero el hidrógeno y el helio, y pueden quedar como núcleo rocoso.
 - **Límite de Roche:** lo que se acerca demasiado a un cuerpo mucho más masivo se rompe en un anillo de escombros.
 - **Zona habitable:** dónde un planeta rocoso podría tener agua líquida.
 - **Agujeros negros** dibujados trazando cómo la gravedad curva la luz (sombra, disco de acreción y anillo de fotones).
